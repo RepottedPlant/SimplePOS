@@ -41,7 +41,9 @@ Use **Customize → Bundles & Discounts** to create, edit, pause, or delete deal
 - **Automatic offers** take a percentage or a fixed amount off the whole order or a selection of products. The entire order subtotal must meet or exceed the minimum. For example, with a Rs 570 minimum, a Rs 450 coffee and a Rs 120 cookie qualify for 20% off coffee, saving Rs 90. A fixed amount comes off once, capped at the eligible subtotal.
 - **Custom discount** in the cart lets the cashier enter a one-off percentage or fixed amount. It replaces the automatic offer until removed or the order ends.
 
-Tap a bundle to add the entire set, including gifts. You can also add the products separately. Each complete set automatically receives the bundle price once all required units, including gifts, are in the cart. For example, two coffees and one cookie qualify for the free cookie. Two coffees alone do not add a cookie.
+Tap the bundle tile or add its paid products separately. Every complete set adds its gifts automatically. For example, two coffees add one free cookie, and four coffees add two. Removing a coffee from that order reduces the gift count to one.
+
+The cart labels automatic gifts **Free** and shows the bundle they came from. Tapping a cookie separately adds a paid cookie alongside the gift. Free items never trigger another bundle, even when the paid and free products are the same.
 
 Different bundles and multiple copies can share an order. The cart keeps one-tap sets intact. For individually added products, it chooses the combination of bundles with the largest total saving, preferring earlier saved bundles on ties. Each unit counts once. Remove individual products to recalculate the matches.
 

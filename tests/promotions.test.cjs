@@ -136,20 +136,67 @@ test("cash keypad handles decimals, short payments, corrections and exact amount
   assert.equal(elements.confirmPaymentCheckoutBtn.disabled,false);
 });
 
-test("complete sets match in either order, with no invented gifts or cart changes",()=>{
+test("every paid set adds a gift without changing the saved cart",()=>{
+  const {app,state}=setup({coffee:2},[gift,offer("amount",20)]);
+  const order=app.priceOrder();
+  assert.equal(order.total,900);
+  assert.equal(order.count,3);
+  assert.equal(order.matches[0].qty,1);
+  assert.equal(order.items.find(i=>i.free).lineTotal,0);
+  assert.equal(order.lines.find(i=>i.free).id,"cookie");
+  assert.equal(app.priceOrder().count,3);
+  assert.equal(state.cart.cookie,undefined);
+  state.cart.coffee=4;
+  assert.equal(app.priceOrder().count,6);
+  assert.equal(app.priceOrder().total,1800);
+  state.cart.coffee=3;
+  assert.equal(app.priceOrder().count,4);
+  state.cart.coffee=1;
+  assert.equal(app.priceOrder().count,1);
+  assert.equal(app.priceOrder().hasBundles,false);
+  assert.equal(app.priceOrder().total,430);
+});
+
+test("manually selected extras remain paid regardless of entry order",()=>{
   for(const cart of [{coffee:2,cookie:1},{cookie:1,coffee:2}]){
     const {app,state}=setup(cart,[gift]);
     const order=app.priceOrder();
-    assert.equal(order.total,900);
-    assert.equal(order.count,3);
-    assert.equal(order.matches[0].qty,1);
+    assert.equal(order.total,1020);
+    assert.equal(order.count,4);
+    assert.equal(order.items.find(i=>i.id==="cookie"&&!i.free).lineTotal,120);
     assert.equal(order.items.find(i=>i.free).lineTotal,0);
-    assert.equal(app.priceOrder().total,900);
-    assert.equal(JSON.stringify(state.cart),JSON.stringify(cart));
-    delete state.cart.cookie;
-    assert.equal(app.priceOrder().hasBundles,false);
-    assert.equal(app.priceOrder().count,2);
+    delete state.cart.coffee;
+    assert.equal(app.priceOrder().total,120);
+    assert.equal(app.priceOrder().count,1);
   }
+});
+
+test("gifts do not complete other bundles and one-tap sets keep their own gifts",()=>{
+  const {app,state}=setup({coffee:2,tea:1,gift:1},[gift,pair]);
+  const order=app.priceOrder();
+  assert.equal(order.total,2100);
+  assert.equal(order.matches.length,1);
+  assert.equal(order.items.filter(i=>i.free).length,2);
+  assert.equal(order.count,7);
+  state.promotions[0].active=false;
+  delete state.cart.gift;
+  assert.equal(app.priceOrder().count,3);
+  assert.equal(app.priceOrder().hasBundles,false);
+});
+
+test("mixed paid products trigger multiple gift rows and quantities",()=>{
+  const deal=offer("bundle",700,0,[item("tea"),item("coffee"),item("cookie",2,true),item("tea",1,true)]);
+  const {app,state}=setup({tea:2},[deal]);
+  assert.equal(app.priceOrder().count,2);
+  state.cart.coffee=2;
+  const order=app.priceOrder();
+  assert.equal(order.count,10);
+  assert.equal(order.total,1400);
+  assert.equal(order.items.find(i=>i.id==="cookie").qty,4);
+  assert.equal(order.items.find(i=>i.id==="tea"&&i.free).qty,2);
+  assert.equal(order.items.reduce((sum,i)=>sum+app.cents(i.lineTotal),0),140000);
+  delete state.cart.tea;
+  assert.equal(app.priceOrder().count,2);
 });
 
 test("automatic bundles repeat alongside one-tap sets and leave spare products at regular price",()=>{
@@ -169,16 +216,16 @@ test("automatic bundles repeat alongside one-tap sets and leave spare products a
   assert.equal(app.priceOrder().total,850);
 });
 
-test("paid and free quantities of one product use distinct units",()=>{
+test("buy two get one adds only the earned units when the gift is the same product",()=>{
   const deal=offer("bundle",null,0,[item("coffee",2),item("coffee",1,true)]);
   const {app,state}=setup({coffee:2},[deal]);
-  assert.equal(app.priceOrder().hasBundles,false);
+  assert.equal(app.priceOrder().count,3);
   state.cart.coffee=7;
   const order=app.priceOrder();
-  assert.equal(order.items.find(i=>i.free).qty,2);
-  assert.equal(order.total,2250);
-  assert.equal(order.count,7);
-  assert.equal(order.lines.length,1);
+  assert.equal(order.items.find(i=>i.free).qty,3);
+  assert.equal(order.total,3150);
+  assert.equal(order.count,10);
+  assert.equal(state.cart.coffee,7);
 });
 
 test("overlapping bundles maximize combined savings and recompute after removal or pause",()=>{

@@ -208,6 +208,7 @@
     .deal-summary>div:first-child{flex:1 1 220px}
     .deal-summary .helper{margin:4px 0 0}
     .deal-totals{justify-content:space-between;font-size:14px;font-weight:750}
+    .cart-gift .gift-label{color:var(--success-text);background:var(--success-bg);border-radius:10px;text-align:center;padding:9px 0;font-size:13px;font-weight:850}
     .deal-saving{color:var(--success-text);font-weight:800;overflow-wrap:anywhere}
     .deal-chip{display:inline-block;margin-top:6px;padding:4px 7px;font-size:12px;border-radius:7px;background:var(--accent-soft);color:var(--accent-text);font-weight:800}
     @media(max-width:820px){
@@ -444,7 +445,7 @@
           <p>In <strong>Customize → Bundles & Discounts</strong>, choose a deal type and name it.</p>
           <ul>
             <li>For a bundle, add the required products and quantities. To include a gift, add another row and tick <strong>Free</strong>. For example, add two coffees and one free cookie.</li>
-            <li>Tap the bundle tile to add the full set, or add the products individually, including any free items. Each complete set gets the bundle price automatically. Removing a product recalculates the order. Other discounts are unavailable while any bundle applies.</li>
+            <li>Tap the bundle tile or add the paid products individually. Each complete set adds its free items automatically. Removing a required product updates the gifts. Tapping a gift product separately adds a paid extra. Other discounts are unavailable while any bundle applies.</li>
             <li>For a discount, choose a percentage or a fixed amount. The discount applies when the order subtotal reaches the minimum. Choose whether the saving applies to everything or only the selected products.</li>
             <li>The largest eligible saving applies automatically. Remove a custom discount to restore automatic offers.</li>
           </ul>
@@ -877,7 +878,7 @@ T-Shirt,2500,Clothing,#2B6E4F,Featured</div>
               <div class="field"><label for="dealName">Name</label><input id="dealName" required maxlength="80" placeholder="e.g. Lunch special"></div>
             </div>
             <div id="bundleFields">
-              <p class="helper">Tap the bundle to add the full set, or add each product separately. All listed quantities must be present, including items marked free. Leave the price blank to charge the regular prices of the paid items.</p>
+              <p class="helper">Tap the bundle or add the paid products separately. Items marked Free are added automatically for each complete set. Leave the price blank to charge the regular prices of the paid items.</p>
               <div class="field"><label for="bundlePrice">Bundle price (optional)</label><input id="bundlePrice" type="number" min="0" step="0.01" placeholder="Sum of paid items"></div>
             </div>
             <div id="discountFields" hidden>
@@ -1142,12 +1143,12 @@ function matchBundles(bundles,cart){
     const required=new Map();
     let regular=0;
     for(const item of bundleProducts(deal)){
-      // A paid and a free row can refer to the same product.
-      required.set(item.id,(required.get(item.id)||0)+item.qty);
+      // Gifts contribute savings, never requirements or stock for another match.
+      if(!item.free)required.set(item.id,(required.get(item.id)||0)+item.qty);
       regular+=cents(item.price)*item.qty;
     }
     const needs=[...required];
-    if(needs.every(([id,n])=>available.get(id)>=n)){
+    if(needs.length&&needs.every(([id,n])=>available.get(id)>=n)){
       candidates.push({deal,needs,saving:regular-bundleUnitPrice(deal)});
     }
   }
@@ -1237,9 +1238,14 @@ function priceOrder(){
   const matches=state.customDiscount?[]:matchBundles(bundles,state.cart);
   const explicit=bundles.filter(d=>state.cart[d.id]>0);
   const hasBundles=matches.length>0||explicit.length>0;
-  const remaining={...state.cart},matchedItems=new Map();
+  const remaining={...state.cart},matchedItems=new Map(),gifts=[];
   for(const {deal,qty} of matches){
     for(const item of priceBundle(deal,qty).items){
+      // Derive gifts anew on every calculation. A separately tapped unit stays paid.
+      if(item.free){
+        gifts.push({id:item.id,name:item.name,qty:item.qty,free:true,description:deal.name,items:[item]});
+        continue;
+      }
       remaining[item.id]-=item.qty;
       if(!matchedItems.has(item.id))matchedItems.set(item.id,[]);
       matchedItems.get(item.id).push(item);
@@ -1253,7 +1259,7 @@ function priceOrder(){
     const {id,name,price}=product,qty=state.cart[id];
     if(!qty)continue;
     const items=matchedItems.get(id)||[];
-    const description=items.map(i=>`${i.qty} in ${i.promotion}${i.free?" (free)":""}`).join(", ");
+    const description=items.map(i=>`${i.qty} in ${i.promotion}`).join(", ");
     if(remaining[id]){
       const single=pricedItem(product,remaining[id]);
       items.push(single);
@@ -1261,6 +1267,7 @@ function priceOrder(){
     }
     lines.push({id,name,price,qty,items,description});
   }
+  lines.push(...gifts);
   for(const d of explicit)lines.push(priceBundle(d,state.cart[d.id]));
   const items=lines.flatMap(line=>line.items);
   const subtotal=items.reduce((sum,i)=>sum+i.gross,0);
@@ -1322,8 +1329,12 @@ function renderProducts(order=priceOrder()){
   }
   const bundles=activeBundles().map(d=>({id:d.id,name:d.name,category:"Bundles",price:bundleUnitPrice(d)/100,bundle:d}));
   const visible=[...bundles,...orderedProductsForMenu()].filter(p=>activeCategory==="ALL"||p.category===activeCategory);
+  const giftCounts=new Map();
+  for(const line of order.lines){
+    if(line.free)giftCounts.set(line.id,(giftCounts.get(line.id)||0)+line.qty);
+  }
   g.innerHTML=visible.map(p=>{
-    const matched=p.bundle?order.matches.find(m=>m.deal.id===p.id)?.qty:0;
+    const matched=p.bundle?order.matches.find(m=>m.deal.id===p.id)?.qty:giftCounts.get(p.id);
     const q=(state.cart[p.id]||0)+(matched||0),v=productVisuals(p);
     const labels=p.bundle?[bundleDescription(p.bundle)]:offers.filter(d=>d.items.some(i=>i.id===p.id)).map(discountLabel);
     return `<button class="product-card ${labels.length?"deal-card":""}" data-add="${esc(p.id)}" style="--product-accent:${v.accent};--product-accent-readable:${v.readable};--product-accent-text:${v.text};--product-tint:${v.tint}">
@@ -1390,7 +1401,14 @@ function renderCart(order=priceOrder()){
 
   m.innerHTML=`
     <div class="cart-list">
-      ${e.map(i=>`<div class="cart-row">
+      ${e.map(i=>i.free?`<div class="cart-row cart-gift">
+        <span class="gift-label">Free</span>
+        <div>
+          <div class="cart-name">${i.qty} × ${esc(i.name)}</div>
+          <div class="cart-meta">Included with ${esc(i.description)}</div>
+        </div>
+        <div class="line-total deal-saving">${money(i.total)}</div>
+      </div>`:`<div class="cart-row">
         <button class="minus" data-remove="${i.id}">−</button>
         <div>
           <div class="cart-name">${esc(i.name)}</div>
