@@ -38,7 +38,7 @@ Made freely available as an open initiative under **Utpatti — The Creative Col
 Use **Customize → Bundles & Discounts** to create, edit, pause, or delete deals.
 
 - **Bundles** appear in **All Products** and **Bundles**. Add a row for each product and choose a quantity. For example, add two coffees and a cookie, then mark the cookie **Free**. Set a bundle price or leave it blank to charge the regular total of the paid items. A bundle never costs more than its paid items bought separately.
-- **Automatic offers** take a percentage or a fixed amount off the whole order or a selection of products. The subtotal of the entire order must be strictly above the threshold. For example, 20% off coffee over Rs 500 saves Rs 90 on a Rs 450 coffee plus a Rs 120 cookie. A fixed amount comes off once, capped at the eligible subtotal.
+- **Automatic offers** take a percentage or a fixed amount off the whole order or a selection of products. The entire order subtotal must meet or exceed the minimum. For example, with a Rs 570 minimum, a Rs 450 coffee and a Rs 120 cookie qualify for 20% off coffee, saving Rs 90. A fixed amount comes off once, capped at the eligible subtotal.
 - **Custom discount** in the cart lets the cashier enter a one-off percentage or fixed amount. It replaces the automatic offer until removed or the order ends.
 
 Tap a bundle to add the entire set, including any gifts. Adding products separately does not trigger the bundle. Different bundles and multiple copies can share an order. While any bundle is present, no other discounts apply, including on loose products. Otherwise, the single automatic offer with the largest saving wins unless a custom discount is active.

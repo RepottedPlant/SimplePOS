@@ -441,7 +441,7 @@
           <ul>
             <li>For a bundle, add the required products and quantities. To include a gift, add another row and tick <strong>Free</strong>. For example, add two coffees and one free cookie.</li>
             <li>Tap the bundle tile to add the full set. Adding the products individually keeps them separate. You can combine bundles, but other discounts are unavailable until you remove every bundle.</li>
-            <li>For a discount, choose a percentage or a fixed amount. The whole order must exceed the threshold. Choose whether the saving applies to everything or only the selected products.</li>
+            <li>For a discount, choose a percentage or a fixed amount. The discount applies when the order subtotal reaches the minimum. Choose whether the saving applies to everything or only the selected products.</li>
             <li>The largest eligible saving applies automatically. Remove a custom discount to restore automatic offers.</li>
           </ul>
         </section>
@@ -879,10 +879,10 @@ T-Shirt,2500,Clothing,#2B6E4F,Featured</div>
             <div id="discountFields" hidden>
               <div class="field-row">
                 <div class="field"><label for="dealValue">Discount</label><input id="dealValue" type="number" min="0.01" step="0.01" required></div>
-                <div class="field"><label for="dealMinimum">Order total above</label><input id="dealMinimum" type="number" min="0" step="0.01" required value="0"></div>
+                <div class="field"><label for="dealMinimum">Minimum order subtotal</label><input id="dealMinimum" type="number" min="0" step="0.01" required value="0"></div>
               </div>
               <div class="field"><label for="dealScope">Apply discount to</label><select id="dealScope"><option value="all">Whole order</option><option value="selected">Selected products</option></select></div>
-              <p class="helper">The total before discounts must exceed the threshold. Use zero for any paid order.</p>
+              <p class="helper">The total before discounts must be at least this amount. Use zero for any paid order.</p>
             </div>
             <div id="dealSelection">
               <div class="section-label">Products</div>
@@ -1142,7 +1142,7 @@ function bundleUnitPrice(deal){
   return deal.value===null?regular:Math.min(regular,cents(deal.value));
 }
 function discountLabel(d){
-  return (d.kind==="percent"?d.value+"%":money(d.value))+" off"+(d.minimum?` over ${money(d.minimum)}`:"");
+  return (d.kind==="percent"?d.value+"%":money(d.value))+" off"+(d.minimum?` on orders of ${money(d.minimum)} or more`:"");
 }
 function discountAmount(deal,base){
   return deal.kind==="percent"?Math.round(base*cents(deal.value)/10000):Math.min(base,cents(deal.value));
@@ -1189,7 +1189,7 @@ function priceOrder(){
     const deals=state.customDiscount?[state.customDiscount]:state.promotions.filter(d=>d.active&&!isBundle(d));
     let best=0,targets=[];
     for(const d of deals){
-      if(subtotal<=cents(d.minimum))continue;
+      if(subtotal<cents(d.minimum))continue;
       const eligible=d.items.length?singles.filter(i=>d.items.some(t=>t.id===i.id)):singles;
       const saving=discountAmount(d,eligible.reduce((sum,i)=>sum+i.net,0));
       if(saving>best){best=saving;targets=eligible;applied=d}
@@ -1231,7 +1231,7 @@ function renderProducts(){
   document.getElementById("productSectionLabel").textContent=activeCategory==="ALL"?"All Products":activeCategory;
   const offers=bundleInCart()||state.customDiscount?[]:state.promotions.filter(d=>d.active&&!isBundle(d));
   document.getElementById("orderOffers").innerHTML=activeCategory==="Bundles"?"":offers.filter(d=>!d.items.length)
-    .map(d=>`<span class="deal-chip">${esc(d.name)} · ${esc(discountLabel(d))} on the whole order</span>`).join("");
+    .map(d=>`<span class="deal-chip">${esc(d.name)} · ${esc(discountLabel(d))} · Whole order</span>`).join("");
   if(!state.products.length){
     g.innerHTML=`<button class="product-card add-product-card" id="emptyAddProductBtn"><div><div class="product-name">Add your first product</div><div class="product-category">Set up your menu with a name, price and category.</div></div><div class="product-price">＋ Add Product</div></button>`;
     document.getElementById("emptyAddProductBtn").addEventListener("click",()=>{

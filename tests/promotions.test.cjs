@@ -33,15 +33,24 @@ function setup(cart, promotions=[]) {
   return {state,app:context,elements};
 }
 
-test("legacy carts still work and thresholds use the full pre-discount subtotal, strictly above",()=>{
+test("selected-product offers include the minimum and use the full pre-discount subtotal",()=>{
   const {app,state}=setup({coffee:1});
   assert.equal(app.priceOrder().total,450);
-  state.promotions=[offer("percent",20,450,[item("coffee")])];
+  state.promotions=[offer("percent",20,570,[item("coffee")])];
   assert.equal(app.priceOrder().total,450);
   state.cart.cookie=1;
   const order=app.priceOrder();
   assert.equal(order.total,480);
   assert.equal(order.items[1].discount,0);
+});
+
+test("fixed discounts apply at and above the minimum, including fractional amounts",()=>{
+  const {app,state}=setup({coffee:1},[offer("amount",50,450.01)]);
+  assert.equal(app.priceOrder().discount,0);
+  state.products[0].price=450.01;
+  assert.equal(app.priceOrder().total,400.01);
+  state.products[0].price=450.02;
+  assert.equal(app.priceOrder().total,400.02);
 });
 
 test("best eligible deal wins, a custom discount overrides it and paused offers are ignored",()=>{
