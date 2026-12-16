@@ -210,6 +210,10 @@
     .deal-totals{justify-content:space-between;font-size:14px;font-weight:750}
     .deal-saving{color:var(--success-text);font-weight:800;overflow-wrap:anywhere}
     .deal-chip{display:inline-block;margin-top:6px;padding:4px 7px;font-size:12px;border-radius:7px;background:var(--accent-soft);color:var(--accent-text);font-weight:800}
+    @media(max-width:820px){
+      .pos-layout,.catalog-layout{grid-template-columns:minmax(0,1fr)}
+      .catalog-layout>aside{min-width:0}
+    }
     #orderOffers:not(:empty){display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
     #orderOffers .deal-chip{margin-top:0;padding:7px 10px;overflow-wrap:anywhere}
     .product-card.deal-card,.cart-meta,.cart-name{overflow-wrap:anywhere}
@@ -440,7 +444,7 @@
           <p>In <strong>Customize → Bundles & Discounts</strong>, choose a deal type and name it.</p>
           <ul>
             <li>For a bundle, add the required products and quantities. To include a gift, add another row and tick <strong>Free</strong>. For example, add two coffees and one free cookie.</li>
-            <li>Tap the bundle tile to add the full set. Adding the products individually keeps them separate. You can combine bundles, but other discounts are unavailable until you remove every bundle.</li>
+            <li>Tap the bundle tile to add the full set, or add the products individually, including any free items. Each complete set gets the bundle price automatically. Removing a product recalculates the order. Other discounts are unavailable while any bundle applies.</li>
             <li>For a discount, choose a percentage or a fixed amount. The discount applies when the order subtotal reaches the minimum. Choose whether the saving applies to everything or only the selected products.</li>
             <li>The largest eligible saving applies automatically. Remove a custom discount to restore automatic offers.</li>
           </ul>
@@ -873,7 +877,7 @@ T-Shirt,2500,Clothing,#2B6E4F,Featured</div>
               <div class="field"><label for="dealName">Name</label><input id="dealName" required maxlength="80" placeholder="e.g. Lunch special"></div>
             </div>
             <div id="bundleFields">
-              <p class="helper">Tap the bundle in the catalog to add the full set. Mark any gifts as free. Leave the price blank to charge the regular prices of the paid items.</p>
+              <p class="helper">Tap the bundle to add the full set, or add each product separately. All listed quantities must be present, including items marked free. Leave the price blank to charge the regular prices of the paid items.</p>
               <div class="field"><label for="bundlePrice">Bundle price (optional)</label><input id="bundlePrice" type="number" min="0" step="0.01" placeholder="Sum of paid items"></div>
             </div>
             <div id="discountFields" hidden>
@@ -1130,7 +1134,56 @@ function orderedProductsForMenu(){
 }
 function isBundle(deal){return deal.kind==="bundle"}
 function activeBundles(){return state.promotions.filter(d=>d.active&&isBundle(d))}
-function bundleInCart(){return activeBundles().some(d=>state.cart[d.id]>0)}
+// Only individually added products are candidates. A tile already reserves its own set.
+function matchBundles(bundles,cart){
+  const available=new Map(Object.entries(cart));
+  const candidates=[];
+  for(const deal of bundles){
+    const required=new Map();
+    let regular=0;
+    for(const item of bundleProducts(deal)){
+      // A paid and a free row can refer to the same product.
+      required.set(item.id,(required.get(item.id)||0)+item.qty);
+      regular+=cents(item.price)*item.qty;
+    }
+    const needs=[...required];
+    if(needs.every(([id,n])=>available.get(id)>=n)){
+      candidates.push({deal,needs,saving:regular-bundleUnitPrice(deal)});
+    }
+  }
+
+  // Try competing uses of shared units, keeping the greatest combined saving.
+  // For identical savings, prefer earlier saved deals. Independent sets take all copies.
+  const lastUse=new Map();
+  candidates.forEach(({needs},index)=>needs.forEach(([id])=>lastUse.set(id,index)));
+  const seen=new Set(),memo=new Map();
+  const keys=candidates.map(({needs},index)=>{
+    const relevant=[...seen].filter(id=>lastUse.get(id)>=index);
+    for(const [id] of needs)seen.add(id);
+    return relevant;
+  });
+  function choose(index){
+    if(index===candidates.length)return {saving:0,matches:[]};
+    const key=index+":"+keys[index].map(id=>available.get(id)).join(",");
+    if(memo.has(key))return memo.get(key);
+    const {deal,needs,saving}=candidates[index];
+    const max=Math.min(...needs.map(([id,n])=>Math.floor(available.get(id)/n)));
+    const min=needs.some(([id])=>lastUse.get(id)>index)?0:max;
+    let best=null;
+    for(let qty=max;qty>=min;qty--){
+      for(const [id,n] of needs)available.set(id,available.get(id)-qty*n);
+      const rest=choose(index+1);
+      for(const [id,n] of needs)available.set(id,available.get(id)+qty*n);
+      const total=qty*saving+rest.saving;
+      if(!best||total>best.saving){
+        best={saving:total,matches:qty?[{deal,qty},...rest.matches]:rest.matches};
+      }
+    }
+    memo.set(key,best);
+    return best;
+  }
+  return choose(0).matches;
+}
 function bundleProducts(deal){
   return deal.items.map(item=>({...productById(item.id),qty:item.qty,free:item.free}));
 }
@@ -1165,27 +1218,54 @@ function pricedItem(product,qty){
   const gross=cents(price)*qty;
   return {id,name,category,price,qty,gross,net:gross};
 }
+function priceBundle(deal,qty){
+  const unit=bundleUnitPrice(deal);
+  const items=bundleProducts(deal).map(p=>{
+    const i=pricedItem(p,qty*p.qty);
+    i.promotion=deal.name;
+    i.bundle=true;
+    if(p.free){i.free=true;i.net=0}
+    return i;
+  });
+  const paid=items.filter(i=>!i.free);
+  allocateDiscount(paid,paid.reduce((sum,i)=>sum+i.net,0)-unit*qty,deal.name);
+  return {id:deal.id,name:deal.name,qty,price:unit/100,description:bundleDescription(deal),items};
+}
+
 function priceOrder(){
-  const singles=state.products.filter(p=>state.cart[p.id]>0).map(p=>pricedItem(p,state.cart[p.id]));
-  const lines=singles.map(i=>({id:i.id,name:i.name,qty:i.qty,price:i.price,items:[i]}));
-  const bundles=activeBundles().filter(d=>state.cart[d.id]>0);
-  for(const d of bundles){
-    const qty=state.cart[d.id],unit=bundleUnitPrice(d);
-    const items=bundleProducts(d).map(p=>{
-      const i=pricedItem(p,qty*p.qty);
-      i.promotion=d.name;
-      i.bundle=true;
-      if(p.free){i.free=true;i.net=0}
-      return i;
-    });
-    const paid=items.filter(i=>!i.free);
-    allocateDiscount(paid,paid.reduce((sum,i)=>sum+i.net,0)-unit*qty,d.name);
-    lines.push({id:d.id,name:d.name,qty,price:unit/100,description:bundleDescription(d),items});
+  const bundles=activeBundles();
+  const matches=state.customDiscount?[]:matchBundles(bundles,state.cart);
+  const explicit=bundles.filter(d=>state.cart[d.id]>0);
+  const hasBundles=matches.length>0||explicit.length>0;
+  const remaining={...state.cart},matchedItems=new Map();
+  for(const {deal,qty} of matches){
+    for(const item of priceBundle(deal,qty).items){
+      remaining[item.id]-=item.qty;
+      if(!matchedItems.has(item.id))matchedItems.set(item.id,[]);
+      matchedItems.get(item.id).push(item);
+    }
   }
+
+  // Preserve the original minus buttons. Sales still get separate rows for
+  // matched, free and full-price units, even when they share a product ID.
+  const lines=[],singles=[];
+  for(const product of state.products){
+    const {id,name,price}=product,qty=state.cart[id];
+    if(!qty)continue;
+    const items=matchedItems.get(id)||[];
+    const description=items.map(i=>`${i.qty} in ${i.promotion}${i.free?" (free)":""}`).join(", ");
+    if(remaining[id]){
+      const single=pricedItem(product,remaining[id]);
+      items.push(single);
+      singles.push(single);
+    }
+    lines.push({id,name,price,qty,items,description});
+  }
+  for(const d of explicit)lines.push(priceBundle(d,state.cart[d.id]));
   const items=lines.flatMap(line=>line.items);
   const subtotal=items.reduce((sum,i)=>sum+i.gross,0);
   let applied=null;
-  if(!bundles.length){
+  if(!hasBundles){
     const deals=state.customDiscount?[state.customDiscount]:state.promotions.filter(d=>d.active&&!isBundle(d));
     let best=0,targets=[];
     for(const d of deals){
@@ -1202,7 +1282,7 @@ function priceOrder(){
   }
   const total=items.reduce((sum,i)=>sum+i.net,0);
   return {
-    lines,applied,hasBundles:bundles.length>0,count:items.reduce((sum,i)=>sum+i.qty,0),
+    lines,applied,hasBundles,matches,count:items.reduce((sum,i)=>sum+i.qty,0),
     subtotal:subtotal/100,discount:(subtotal-total)/100,total:total/100,
     items:items.map(({gross,net,...item})=>({...item,discount:(gross-net)/100,lineTotal:net/100}))
   };
@@ -1226,10 +1306,10 @@ function showMenuOrderTab(name){
 function renderCategories(){const nav=document.getElementById("categoryNav"),cats=[...categories()];
   if(activeBundles().length&&!cats.includes("Bundles"))cats.unshift("Bundles");
   if(activeCategory!=="ALL"&&!cats.includes(activeCategory))activeCategory="ALL";nav.innerHTML=[`<button class="category-btn ${activeCategory==="ALL"?"active":""}" data-cat="ALL">All Products</button>`,...cats.map(c=>`<button class="category-btn ${activeCategory===c?"active":""}" data-cat="${encodeURIComponent(c)}">${esc(c)}</button>`)].join("");nav.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>{activeCategory=b.dataset.cat==="ALL"?"ALL":decodeURIComponent(b.dataset.cat);renderPos()}))}
-function renderProducts(){
+function renderProducts(order=priceOrder()){
   const g=document.getElementById("productGrid");
   document.getElementById("productSectionLabel").textContent=activeCategory==="ALL"?"All Products":activeCategory;
-  const offers=bundleInCart()||state.customDiscount?[]:state.promotions.filter(d=>d.active&&!isBundle(d));
+  const offers=order.hasBundles||state.customDiscount?[]:state.promotions.filter(d=>d.active&&!isBundle(d));
   document.getElementById("orderOffers").innerHTML=activeCategory==="Bundles"?"":offers.filter(d=>!d.items.length)
     .map(d=>`<span class="deal-chip">${esc(d.name)} · ${esc(discountLabel(d))} · Whole order</span>`).join("");
   if(!state.products.length){
@@ -1243,7 +1323,8 @@ function renderProducts(){
   const bundles=activeBundles().map(d=>({id:d.id,name:d.name,category:"Bundles",price:bundleUnitPrice(d)/100,bundle:d}));
   const visible=[...bundles,...orderedProductsForMenu()].filter(p=>activeCategory==="ALL"||p.category===activeCategory);
   g.innerHTML=visible.map(p=>{
-    const q=state.cart[p.id]||0,v=productVisuals(p);
+    const matched=p.bundle?order.matches.find(m=>m.deal.id===p.id)?.qty:0;
+    const q=(state.cart[p.id]||0)+(matched||0),v=productVisuals(p);
     const labels=p.bundle?[bundleDescription(p.bundle)]:offers.filter(d=>d.items.some(i=>i.id===p.id)).map(discountLabel);
     return `<button class="product-card ${labels.length?"deal-card":""}" data-add="${esc(p.id)}" style="--product-accent:${v.accent};--product-accent-readable:${v.readable};--product-accent-text:${v.text};--product-tint:${v.tint}">
       <span class="qty-badge ${q?"visible":""}">${q}</span>
@@ -1258,7 +1339,7 @@ function renderProducts(){
 }
 
 function discountControls(order){
-  if(order.hasBundles)return '<p class="helper">Bundles can be combined. Other discounts are unavailable until you remove all bundles.</p>';
+  if(order.hasBundles)return '<p class="helper">Bundles can be combined. Other discounts are unavailable while a bundle applies.</p>';
   if(state.customDiscount)return '<button class="mini-btn" id="removeCustom">Remove custom discount</button>';
   return `<details class="custom-deal">
     <summary>Custom discount</summary>
@@ -1272,9 +1353,9 @@ function discountControls(order){
 }
 function applyCustomDiscount(event){
   event.preventDefault();
-  if(bundleInCart())return;
-  const form=new FormData(event.currentTarget),kind=form.get("kind"),value=Number(form.get("value"));
   const order=priceOrder();
+  if(order.hasBundles)return;
+  const form=new FormData(event.currentTarget),kind=form.get("kind"),value=Number(form.get("value"));
   if(!Number.isFinite(value)||value<=0||(kind==="percent"?value>100:value>order.subtotal)){
     alert("Enter a positive discount up to 100% or the order subtotal.");return;
   }
@@ -1282,9 +1363,9 @@ function applyCustomDiscount(event){
   saveState();renderPos();
 }
 
-function renderCart(){
+function renderCart(order=priceOrder()){
   document.getElementById("currentOrderNumber").textContent=`Order #${formatOrderNumber(nextOrderNumber())}`;
-  const m=document.getElementById("cartContent"),order=priceOrder(),e=order.lines;
+  const m=document.getElementById("cartContent"),e=order.lines;
 
   if(!e.length){
     selectedPaymentType="";
@@ -1322,6 +1403,7 @@ function renderCart(){
     </div>
 
     <div class="cart-footer">
+      ${order.matches.map(({deal,qty})=>`<div class="deal-totals deal-saving"><span>Auto bundle · ${esc(deal.name)}</span><span>× ${qty}</span></div>`).join("")}
       ${order.discount?`<div class="deal-totals"><span>Subtotal</span> ${money(order.subtotal)}</div>
         <div class="deal-totals deal-saving"><span>${order.hasBundles?"Bundle savings":esc(order.applied.name+" · "+discountLabel(order.applied))}</span> −${money(order.discount)}</div>`:""}
       <div class="total-line">
@@ -1353,15 +1435,19 @@ function renderCart(){
   document.getElementById("clearOrderBtn").addEventListener("click",clearOrder);
   document.getElementById("completeSaleBtn").addEventListener("click",beginPaymentCheckout);
 }
-function renderPos(){renderCategories();renderProducts();renderCart()}
+function renderPos(){
+  const order=priceOrder();
+  renderCategories();renderProducts(order);renderCart(order);
+}
 function addItem(id){
-  if(!productById(id)){
-    if(!activeBundles().some(d=>d.id===id))return;
-    if(state.customDiscount&&!confirm("Adding a bundle will remove the custom discount. Continue?"))return;
-    if(priceOrder().applied)showToast("Bundle added. Other discounts removed.");
+  const tile=!productById(id);
+  if(tile&&!activeBundles().some(d=>d.id===id))return;
+  const next={...state.cart,[id]:(state.cart[id]||0)+1};
+  if(state.customDiscount&&(tile||matchBundles(activeBundles(),next).length)){
+    if(!confirm("Adding this item completes a bundle and removes the custom discount. Continue?"))return;
     state.customDiscount=null;
   }
-  state.cart[id]=(state.cart[id]||0)+1;
+  state.cart=next;
   saveState();renderPos();
 }
 function removeItem(id){

@@ -7,7 +7,7 @@
       "version": "0.5.0",
       "date": "2026-12-16",
       "changes": [
-        "Create one-tap bundles with optional free items in Customize → Bundles & Discounts.",
+        "Create bundles in Customize → Bundles & Discounts. Tap a bundle or add all its items separately to get the bundle price automatically.",
         "Apply percentage or fixed discounts to the whole order or selected products when the subtotal reaches the minimum. You can also enter a custom discount in the cart.",
         "Combine bundles in one order. Other discounts stay off until you remove all bundles.",
         "Cash checkout now has an on-screen keypad with live change and an amount still due.",

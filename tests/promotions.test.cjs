@@ -135,3 +135,79 @@ test("cash keypad handles decimals, short payments, corrections and exact amount
   assert.equal(elements.cashReceivedInput.value,"1.25");
   assert.equal(elements.confirmPaymentCheckoutBtn.disabled,false);
 });
+
+test("complete sets match in either order, with no invented gifts or cart changes",()=>{
+  for(const cart of [{coffee:2,cookie:1},{cookie:1,coffee:2}]){
+    const {app,state}=setup(cart,[gift]);
+    const order=app.priceOrder();
+    assert.equal(order.total,900);
+    assert.equal(order.count,3);
+    assert.equal(order.matches[0].qty,1);
+    assert.equal(order.items.find(i=>i.free).lineTotal,0);
+    assert.equal(app.priceOrder().total,900);
+    assert.equal(JSON.stringify(state.cart),JSON.stringify(cart));
+    delete state.cart.cookie;
+    assert.equal(app.priceOrder().hasBundles,false);
+    assert.equal(app.priceOrder().count,2);
+  }
+});
+
+test("automatic bundles repeat alongside one-tap sets and leave spare products at regular price",()=>{
+  const {app,state}=setup({pair:1,tea:3,cookie:2},[pair,offer("amount",50)]);
+  const order=app.priceOrder();
+  assert.equal(order.total,3*380+300);
+  assert.equal(order.count,7);
+  assert.equal(order.matches[0].qty,2);
+  assert.equal(order.items.filter(i=>!i.bundle).length,1);
+  assert.equal(order.items.find(i=>!i.bundle).lineTotal,300);
+  assert.equal(order.items.reduce((sum,i)=>sum+app.cents(i.lineTotal),0),144000);
+  assert.equal(order.applied,null);
+  delete state.cart.cookie;
+  assert.equal(app.priceOrder().matches.length,0);
+  assert.equal(app.priceOrder().total,1280);
+  delete state.cart.pair;
+  assert.equal(app.priceOrder().total,850);
+});
+
+test("paid and free quantities of one product use distinct units",()=>{
+  const deal=offer("bundle",null,0,[item("coffee",2),item("coffee",1,true)]);
+  const {app,state}=setup({coffee:2},[deal]);
+  assert.equal(app.priceOrder().hasBundles,false);
+  state.cart.coffee=7;
+  const order=app.priceOrder();
+  assert.equal(order.items.find(i=>i.free).qty,2);
+  assert.equal(order.total,2250);
+  assert.equal(order.count,7);
+  assert.equal(order.lines.length,1);
+});
+
+test("overlapping bundles maximize combined savings and recompute after removal or pause",()=>{
+  const combo={...offer("bundle",650,0,[item("coffee"),item("tea")]),id:"combo"};
+  const cookies={...offer("bundle",510,0,[item("coffee"),item("cookie")]),id:"cookies"};
+  const snack={...pair,value:350};
+  const {app,state}=setup({coffee:1,tea:1,cookie:2},[combo,cookies,snack]);
+  // 60 + 70 beats the single 100 saving.
+  const order=app.priceOrder();
+  assert.equal(order.discount,130);
+  assert.equal(order.matches.length,2);
+  assert.equal(order.count,4);
+  state.cart.cookie=1;
+  assert.equal(app.priceOrder().discount,100);
+  state.promotions[0].active=false;
+  assert.equal(app.priceOrder().discount,70);
+  assert.equal(app.priceOrder().matches[0].deal.id,"pair");
+});
+
+test("declining a new bundle preserves a custom discount and accepting removes it",()=>{
+  const {app,state}=setup({tea:1},[pair]);
+  app.saveState=app.renderPos=()=>{};
+  state.customDiscount=offer("amount",10);
+  app.confirm=()=>false;
+  app.addItem("cookie");
+  assert.equal(state.cart.cookie,undefined);
+  assert.equal(app.priceOrder().total,290);
+  app.confirm=()=>true;
+  app.addItem("cookie");
+  assert.equal(state.customDiscount,null);
+  assert.equal(app.priceOrder().total,380);
+});

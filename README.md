@@ -41,7 +41,11 @@ Use **Customize → Bundles & Discounts** to create, edit, pause, or delete deal
 - **Automatic offers** take a percentage or a fixed amount off the whole order or a selection of products. The entire order subtotal must meet or exceed the minimum. For example, with a Rs 570 minimum, a Rs 450 coffee and a Rs 120 cookie qualify for 20% off coffee, saving Rs 90. A fixed amount comes off once, capped at the eligible subtotal.
 - **Custom discount** in the cart lets the cashier enter a one-off percentage or fixed amount. It replaces the automatic offer until removed or the order ends.
 
-Tap a bundle to add the entire set, including any gifts. Adding products separately does not trigger the bundle. Different bundles and multiple copies can share an order. While any bundle is present, no other discounts apply, including on loose products. Otherwise, the single automatic offer with the largest saving wins unless a custom discount is active.
+Tap a bundle to add the entire set, including gifts. You can also add the products separately. Each complete set automatically receives the bundle price once all required units, including gifts, are in the cart. For example, two coffees and one cookie qualify for the free cookie. Two coffees alone do not add a cookie.
+
+Different bundles and multiple copies can share an order. The cart keeps one-tap sets intact. For individually added products, it chooses the combination of bundles with the largest total saving, preferring earlier saved bundles on ties. Each unit counts once. Remove individual products to recalculate the matches.
+
+If adding an item would replace a custom discount with a bundle, the cashier can confirm or cancel the addition. While any bundle is present, no other discounts apply, including on loose products. Otherwise, the single automatic offer with the largest saving wins unless a custom discount is active.
 
 Sales count each product in the bundle, including gifts. The sale keeps the prices and savings recorded at checkout, even if you later edit the deal.
 
