@@ -20,7 +20,11 @@ const pair = {...offer("bundle", 380, 0, [item("tea"),item("cookie")]), id:"pair
 function setup(cart, promotions=[]) {
   const elements = {};
   const context = vm.createContext({
-    localStorage: {getItem:key=>key==="simple_pos_v1"?JSON.stringify({products,cart}):null},
+    localStorage: {
+      data:JSON.stringify({products,cart,promotions}),
+      getItem(key){return key==="simple_pos_v1"?this.data:null},
+      setItem(key,value){if(key==="simple_pos_v1")this.data=value}
+    },
     document: {
       querySelectorAll:()=>[],
       getElementById:id=>elements[id]??={addEventListener(){}, classList:{toggle(){}}, dataset:{}, value:""}
@@ -29,7 +33,7 @@ function setup(cart, promotions=[]) {
   });
   vm.runInContext(script,context);
   const state = vm.runInContext("state",context);
-  state.promotions = structuredClone(promotions);
+  context.renderPos=()=>{};
   return {state,app:context,elements};
 }
 
@@ -157,18 +161,86 @@ test("every paid set adds a gift without changing the saved cart",()=>{
   assert.equal(app.priceOrder().total,430);
 });
 
-test("manually selected extras remain paid regardless of entry order",()=>{
-  for(const cart of [{coffee:2,cookie:1},{cookie:1,coffee:2}]){
-    const {app,state}=setup(cart,[gift]);
-    const order=app.priceOrder();
-    assert.equal(order.total,1020);
-    assert.equal(order.count,4);
-    assert.equal(order.items.find(i=>i.id==="cookie"&&!i.free).lineTotal,120);
-    assert.equal(order.items.find(i=>i.free).lineTotal,0);
-    delete state.cart.coffee;
-    assert.equal(app.priceOrder().total,120);
-    assert.equal(app.priceOrder().count,1);
-  }
+test("a selected cookie turns free once and is restored when the bundle breaks",()=>{
+  const {app,state}=setup({},[gift]);
+  app.addItem("cookie");
+  app.addItem("coffee");
+  assert.equal(app.priceOrder().total,570);
+  app.addItem("coffee");
+  const order=app.priceOrder();
+  assert.equal(order.total,900);
+  assert.equal(order.count,3);
+  assert.equal(order.items.filter(i=>i.id==="cookie").length,1);
+  assert.equal(order.items.find(i=>i.free).lineTotal,0);
+  assert.equal(order.lines.filter(i=>i.id==="cookie").length,1);
+  assert.equal(state.cart.cookie,1);
+  assert.equal(app.loadState().cartGifts[0].reused,1);
+  app.removeItem("coffee");
+  assert.equal(app.priceOrder().total,570);
+  assert.equal(app.priceOrder().count,2);
+  assert.equal(state.cartGifts.length,0);
+});
+
+test("a tap after qualification remains paid until a second set qualifies",()=>{
+  const {app}=setup({},[gift]);
+  app.addItem("coffee");
+  app.addItem("coffee");
+  app.addItem("cookie");
+  assert.equal(app.priceOrder().total,1020);
+  assert.equal(app.priceOrder().count,4);
+  app.addItem("coffee");
+  app.addItem("coffee");
+  assert.equal(app.priceOrder().total,1800);
+  assert.equal(app.priceOrder().count,6);
+  app.removeItem("coffee");
+  assert.equal(app.priceOrder().total,1470);
+  assert.equal(app.priceOrder().count,5);
+});
+
+test("one-tap bundles convert only the available quantity and restore it on removal",()=>{
+  const {app}=setup({cookie:2},[gift]);
+  app.addItem("gift");
+  assert.equal(app.priceOrder().total,1020);
+  assert.equal(app.priceOrder().count,4);
+  app.addItem("gift");
+  assert.equal(app.priceOrder().total,1800);
+  assert.equal(app.priceOrder().count,6);
+  app.removeItem("gift");
+  app.removeItem("gift");
+  assert.equal(app.priceOrder().total,240);
+  assert.equal(app.priceOrder().count,2);
+});
+
+test("a gift with two units reuses one existing unit and supplies the missing one",()=>{
+  const deal={...gift,items:[item("coffee"),item("cookie",2,true)]};
+  const {app}=setup({cookie:1},[deal]);
+  app.addItem("coffee");
+  assert.equal(app.priceOrder().count,3);
+  assert.equal(app.priceOrder().total,450);
+  assert.equal(app.priceOrder().items.find(i=>i.free).qty,2);
+  app.removeItem("coffee");
+  assert.equal(app.priceOrder().count,1);
+  assert.equal(app.priceOrder().total,120);
+});
+
+test("a converted gift cannot qualify a second bundle until released",()=>{
+  const {app}=setup({cookie:1,coffee:2},[gift,pair]);
+  app.addItem("tea");
+  assert.equal(app.priceOrder().total,1200);
+  assert.equal(app.priceOrder().count,4);
+  app.removeItem("coffee");
+  assert.equal(app.priceOrder().total,830);
+  assert.equal(app.priceOrder().matches[0].deal.id,"pair");
+});
+
+test("another bundle's paid requirements are reserved before converting gifts",()=>{
+  const {app}=setup({tea:1,cookie:1},[gift,pair]);
+  app.addItem("coffee");
+  app.addItem("coffee");
+  const order=app.priceOrder();
+  assert.equal(order.count,5);
+  assert.equal(order.matches.length,2);
+  assert.equal(order.total,1280);
 });
 
 test("gifts do not complete other bundles and one-tap sets keep their own gifts",()=>{
@@ -220,7 +292,7 @@ test("buy two get one adds only the earned units when the gift is the same produ
   const deal=offer("bundle",null,0,[item("coffee",2),item("coffee",1,true)]);
   const {app,state}=setup({coffee:2},[deal]);
   assert.equal(app.priceOrder().count,3);
-  state.cart.coffee=7;
+  for(let n=0;n<5;n++)app.addItem("coffee");
   const order=app.priceOrder();
   assert.equal(order.items.find(i=>i.free).qty,3);
   assert.equal(order.total,3150);
