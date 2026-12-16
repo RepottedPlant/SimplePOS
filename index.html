@@ -121,9 +121,6 @@
     .checkout-total-wrap{text-align:right}.checkout-total-label{color:var(--muted);font-size:11px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}.checkout-total{margin-top:4px;font-size:30px;font-weight:950;letter-spacing:-.035em;color:var(--ink)}
     .checkout-body{display:flex;flex-direction:column;gap:14px}
     .checkout-note{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
-    .cash-entry-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:end}.cash-entry-row .field{margin:0}.cash-entry-row .btn{min-height:44px}
-    .cash-entry-actions{display:grid;grid-template-columns:.75fr 1.5fr;gap:9px}
-    .cash-entry-actions .btn{min-height:52px}
     .cash-result{border:1px solid var(--line);border-radius:15px;background:var(--surface-2);padding:14px 15px}.cash-result-label{color:var(--muted);font-size:11px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}.cash-result-value{margin-top:5px;font-size:28px;font-weight:950;color:var(--accent-text)}.cash-result-value.due{color:var(--danger-ink)}
     .checkout-qr{min-height:250px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:16px;background:var(--surface-2);padding:14px}.checkout-qr img{display:block;max-width:min(100%,330px);max-height:330px;border-radius:10px;background:#fff}
     .checkout-details{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:15px;background:var(--surface-2);padding:0 14px}.checkout-detail-row{padding:12px 0;border-bottom:1px solid var(--line)}.checkout-detail-row:last-child{border-bottom:0}.checkout-detail-label{color:var(--muted);font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.checkout-detail-value{margin-top:4px;font-size:16px;font-weight:850;word-break:break-word}
@@ -153,7 +150,7 @@
     .update-list{margin:0;padding-left:21px}
     .update-list li{margin:7px 0;line-height:1.45;color:var(--ink)}
     body.modal-open{overflow:hidden}
-    @media(max-width:560px){.announcement-card{padding:20px;border-radius:20px}.announcement-actions{grid-template-columns:1fr}.cash-entry-actions{grid-template-columns:1fr 1.4fr}checkout-order-meta{align-items:flex-start}.checkout-total{font-size:26px}}
+    @media(max-width:560px){.announcement-card{padding:20px;border-radius:20px}.announcement-actions{grid-template-columns:1fr}.checkout-order-meta{align-items:flex-start}.checkout-total{font-size:26px}}
 
     .appearance-mode{display:flex;gap:7px;padding:5px;background:var(--soft);border-radius:13px;width:max-content;max-width:100%;margin-top:8px}
     .mode-btn{border:0;background:transparent;color:var(--muted);border-radius:9px;min-height:40px;padding:8px 13px;font-weight:850;cursor:pointer;white-space:nowrap}
@@ -163,6 +160,42 @@
     .contrast-status strong{color:var(--ink)}
     @media(max-width:820px){.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:520px){.theme-grid{grid-template-columns:1fr}.appearance-mode{width:100%}.mode-btn{flex:1}}
+
+    .cash-mode{padding:10px;grid-template-columns:minmax(0,1fr)}
+    .cash-mode .checkout-card{width:min(480px,100%);max-height:calc(100dvh - 20px);padding:clamp(12px,3vw,22px)}
+    .cash-mode .announcement-kicker,.cash-mode .announcement-intro{display:none}
+    .cash-mode .announcement-title{font-size:24px;letter-spacing:-.03em}
+    .cash-mode .checkout-order-meta{margin:12px 0;padding:10px 14px}
+    .cash-mode .checkout-total{font-size:26px}
+    .cash-mode .checkout-body{gap:9px}
+    .cash-readout,.cash-entry-actions,.cash-mode .announcement-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .cash-readout .field{margin:0;align-self:center}
+    .cash-readout input,.cash-result-value{font-size:clamp(18px,5vw,24px);font-weight:900;font-variant-numeric:tabular-nums}
+    .cash-readout input{padding:9px 10px}
+    .cash-readout .cash-result{padding:9px 10px;display:grid;align-content:center;overflow-wrap:anywhere;background:var(--accent-soft);border:0}
+    .cash-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    .cash-mode .btn{min-height:46px;padding:8px 5px;font-size:15px}
+    .cash-keypad .btn{min-height:clamp(46px,8dvh,62px);font-size:23px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);touch-action:manipulation}
+    .cash-keypad .btn:active,.cash-mode #exactCashBtn{background:var(--accent-soft);color:var(--accent-text)}
+    .cash-mode .announcement-actions{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+    @media(max-height:650px){
+      .cash-mode .checkout-card{padding:12px}
+      .cash-mode .checkout-order-meta{margin:6px 0;padding:6px 10px}
+      .cash-mode .checkout-body,.cash-keypad{gap:5px}
+      .cash-mode .announcement-actions{padding-top:6px;margin-top:6px}
+      .cash-mode .btn{min-height:44px;font-size:14px}
+      .cash-keypad .btn{font-size:21px}
+    }
+
+    @media(min-width:560px) and (max-height:540px){
+      .cash-mode .checkout-card{width:min(740px,100%);display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;align-items:center}
+      .cash-mode .checkout-body{display:contents}
+      .cash-mode .checkout-order-meta,.cash-mode .announcement-actions{margin:0}
+      .cash-mode .checkout-total{font-size:21px}
+      .cash-mode .cash-keypad{grid-column:2;grid-row:1/4}
+      .cash-mode .cash-entry-actions{grid-column:2;grid-row:4}
+      .cash-mode .announcement-actions{grid-column:1;grid-row:4;padding:0;border:0}
+    }
 
   </style>
 </head>
@@ -965,6 +998,7 @@ function productVisuals(product){
 function paymentTypeLabel(value){const found=PAYMENT_TYPES.find(x=>x.value===value);return found?found.label:(value?String(value):"Not recorded")}
 function selectPaymentType(value){if(!PAYMENT_TYPES.some(x=>x.value===value))return;selectedPaymentType=value;renderCart()}
 function currencySymbol(){return state.currencyCode==="CUSTOM"?(state.customCurrency.trim()||""):(CURRENCIES[state.currencyCode]?.symbol||state.currencyCode||"")}
+function cents(value){return Math.round((Number(value)+Number.EPSILON)*100)}
 function money(v,symbolOverride=null){const n=Number(v)||0,s=symbolOverride??currencySymbol(),d=Number.isInteger(n)?0:2,f=n.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:2});return s?`${s} ${f}`:f}
 function localDayKey(date=new Date()){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`}
 function saleDay(sale){if(sale?.day)return sale.day;const d=sale?.timestamp?new Date(sale.timestamp):null;return d&&!Number.isNaN(d.getTime())?localDayKey(d):""}
@@ -1098,6 +1132,7 @@ function beginPaymentCheckout(){
   };
   renderPaymentCheckout();
   setModalOpen(document.getElementById("paymentCheckoutModal"),true);
+  document.getElementById("cashReceivedInput")?.focus({preventScroll:true});
 }
 
 function paymentCheckoutDetails(){
@@ -1118,60 +1153,32 @@ function renderPaymentCheckout(){
   document.getElementById("paymentCheckoutKicker").textContent=paymentTypeLabel(type);
   confirmBtn.disabled=false;
 
+  document.getElementById("paymentCheckoutModal").classList.toggle("cash-mode",type==="cash");
   if(type==="cash"){
     document.getElementById("paymentCheckoutTitle").textContent="Cash payment";
-    document.getElementById("paymentCheckoutIntro").textContent="Enter the amount the customer gives you. Simple POS will calculate the change.";
     body.innerHTML=`
-      <div class="field" style="margin:0;">
-        <label for="cashReceivedInput">Customer gives</label>
-        <input id="cashReceivedInput" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-label="Cash received">
+      <div class="cash-readout">
+        <div class="field">
+          <label for="cashReceivedInput">Customer gives</label>
+          <input id="cashReceivedInput" readonly inputmode="none" placeholder="0.00">
+        </div>
+        <div class="cash-result" role="status" aria-atomic="true">
+          <div class="cash-result-label" id="cashResultLabel">Change to give</div>
+          <div class="cash-result-value" id="cashResultValue">—</div>
+        </div>
+      </div>
+      <div class="cash-keypad" role="group" aria-label="Cash keypad">
+        ${["7","8","9","4","5","6","1","2","3",".","0","Backspace"].map(key=>
+          `<button type="button" class="btn" data-cash-key="${key}" aria-label="${key==="."?"Decimal point":key}">${key==="Backspace"?"⌫":key}</button>`
+        ).join("")}
       </div>
       <div class="cash-entry-actions">
-        <button type="button" class="btn secondary" id="clearCashBtn">Clear</button>
-        <button type="button" class="btn outline" id="exactCashBtn">Exact Amount</button>
-      </div>
-      <div class="cash-result">
-        <div class="cash-result-label" id="cashResultLabel">Change to give</div>
-        <div class="cash-result-value" id="cashResultValue">—</div>
+        <button type="button" class="btn secondary" id="clearCashBtn" data-cash-key="Clear">Clear</button>
+        <button type="button" class="btn outline" id="exactCashBtn" data-cash-key="Exact">Exact Amount</button>
       </div>`;
     confirmBtn.disabled=true;
-
-    const input=document.getElementById("cashReceivedInput");
-    const normalizedCashInput=()=>{
-      let raw=String(input.value||"").replace(/[^0-9.]/g,"");
-      const firstDot=raw.indexOf(".");
-      if(firstDot>=0){
-        raw=raw.slice(0,firstDot+1)+raw.slice(firstDot+1).replaceAll(".","");
-        const [whole,decimals=""]=raw.split(".");
-        raw=`${whole}.${decimals.slice(0,2)}`;
-      }
-      if(raw.startsWith("."))raw=`0${raw}`;
-      input.value=raw;
-      return raw;
-    };
-    const updateCashResult=()=>{
-      const raw=normalizedCashInput(),received=Number(raw),label=document.getElementById("cashResultLabel"),value=document.getElementById("cashResultValue");
-      value.classList.remove("due");
-      if(raw===""||raw==="."||!Number.isFinite(received)||received<0){label.textContent="Change to give";value.textContent="—";confirmBtn.disabled=true;return}
-      if(received<total){label.textContent="Still due";value.textContent=money(total-received);value.classList.add("due");confirmBtn.disabled=true;return}
-      label.textContent="Change to give";value.textContent=money(received-total);confirmBtn.disabled=false;
-    };
-
-    input.addEventListener("input",updateCashResult);
-    document.getElementById("clearCashBtn").addEventListener("click",()=>{
-      input.value="";
-      updateCashResult();
-      input.focus();
-    });
-    document.getElementById("exactCashBtn").addEventListener("click",()=>{
-      input.value=String(total);
-      updateCashResult();
-      input.focus();
-      input.select();
-    });
-
-    // Focus immediately so tablets/phones open their decimal/numeric keyboard.
-    setTimeout(()=>input.focus(),0);
+    body.querySelectorAll("[data-cash-key]").forEach(button=>
+      button.addEventListener("click",()=>enterCashKey(button.dataset.cashKey)));
     return;
   }
 
@@ -1199,6 +1206,37 @@ function renderPaymentCheckout(){
   body.innerHTML=`<div class="checkout-empty-detail"><strong>Complete the card payment</strong>Simple POS does not process card payments yet. Use your card terminal for ${esc(money(total))}, then confirm below.</div>`;
 }
 
+function enterCashKey(key){
+  if(pendingCheckout?.paymentType!=="cash")return;
+  const input=document.getElementById("cashReceivedInput");
+  let raw=input.value;
+  if(key==="Exact")raw=String(pendingCheckout.total);
+  else if(key==="Clear"||key==="Delete")raw="";
+  else if(key==="Backspace")raw=raw.slice(0,-1);
+  else if(key==="."||key===","){
+    if(raw.includes("."))return;
+    raw=(raw||"0")+".";
+  }else if(/^[0-9]$/.test(key)){
+    raw=(raw==="0"?"":raw)+key;
+    if(!/^\d{1,12}(\.\d{0,2})?$/.test(raw))return;
+  }else return;
+  input.value=raw;
+  input.scrollLeft=input.scrollWidth;
+  const change=cents(Number(raw))-cents(pendingCheckout.total);
+  const value=document.getElementById("cashResultValue");
+  document.getElementById("cashResultLabel").textContent=raw&&change<0?"Still due":"Change to give";
+  value.textContent=raw?money(Math.abs(change)/100):"—";
+  value.classList.toggle("due",!!raw&&change<0);
+  document.getElementById("confirmPaymentCheckoutBtn").disabled=!raw||change<0;
+}
+
+document.getElementById("paymentCheckoutModal").addEventListener("keydown",event=>{
+  if(pendingCheckout?.paymentType!=="cash"||event.ctrlKey||event.metaKey||event.altKey)return;
+  if(!/^([0-9.,]|Backspace|Delete)$/.test(event.key))return;
+  event.preventDefault();
+  enterCashKey(event.key);
+});
+
 function cancelPaymentCheckout(){
   pendingCheckout=null;
   setModalOpen(document.getElementById("paymentCheckoutModal"),false);
@@ -1208,7 +1246,7 @@ function confirmPaymentCheckout(){
   if(!pendingCheckout)return;
   if(pendingCheckout.paymentType==="cash"){
     const input=document.getElementById("cashReceivedInput"),received=Number(input?.value);
-    if(!Number.isFinite(received)||received<pendingCheckout.total){alert("Enter enough cash to cover the order total before confirming payment.");return}
+    if(!input?.value||!Number.isFinite(received)||cents(received)<cents(pendingCheckout.total)){alert("Enter enough cash to cover the order total before confirming payment.");return}
   }
   const checkout=pendingCheckout,n=new Date(),day=localDayKey(n),orderNumber=nextOrderNumber(day);
   state.sales.push({
