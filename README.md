@@ -27,11 +27,23 @@ Made freely available as an open initiative under **Utpatti — The Creative Col
   - QR Payment
 - Tapping **Place Order** opens a payment checkout step for the selected payment type
 - Orders are only added to Sales after payment is confirmed
-- Cash checkout lets the user enter the amount received and automatically calculates change
+- Cash checkout has an on-screen numeric keypad, backspace, and live change or amount still due. A physical keyboard also works.
 - Cash checkout includes **Clear** and **Exact Amount** shortcuts
 - QR checkout shows the saved payment QR code
 - Bank Transfer checkout shows the saved transfer details
 - Card checkout shows the amount due while payment is completed using an external card terminal
+
+### Bundles, offers and discounts
+
+Use **Customize → Bundles & Discounts** to create, edit, pause, or delete deals.
+
+- **Bundles** appear in **All Products** and **Bundles**. Add a row for each product and choose a quantity. For example, add two coffees and a cookie, then mark the cookie **Free**. Set a bundle price or leave it blank to charge the regular total of the paid items. A bundle never costs more than its paid items bought separately.
+- **Automatic offers** take a percentage or a fixed amount off the whole order or a selection of products. The subtotal of the entire order must be strictly above the threshold. For example, 20% off coffee over Rs 500 saves Rs 90 on a Rs 450 coffee plus a Rs 120 cookie. A fixed amount comes off once, capped at the eligible subtotal.
+- **Custom discount** in the cart lets the cashier enter a one-off percentage or fixed amount. It replaces the automatic offer until removed or the order ends.
+
+Tap a bundle to add the entire set, including any gifts. Adding products separately does not trigger the bundle. Different bundles and multiple copies can share an order. While any bundle is present, no other discounts apply, including on loose products. Otherwise, the single automatic offer with the largest saving wins unless a custom discount is active.
+
+Sales count each product in the bundle, including gifts. The sale keeps the prices and savings recorded at checkout, even if you later edit the deal.
 
 ### Product Categories
 
@@ -104,7 +116,7 @@ The POS also includes a downloadable CSV template.
 When importing, users can either:
 
 - Add or update products while keeping existing products
-- Replace the current product list entirely
+- Replace the current product list entirely, clearing the cart and saved deals after confirmation
 
 ### Branding and Appearance
 
@@ -149,6 +161,7 @@ The configuration file can include:
 - Products
 - Product accent colors
 - Product menu notes
+- Bundles and automatic offers, including paused deals
 - Category and product order
 - Payment information
 - Optional brand logo
@@ -160,7 +173,7 @@ Users can choose whether to include the logo and payment QR when exporting. Imag
 
 When importing a configuration:
 
-- Current products and configuration are replaced
+- Current products, saved deals and configuration are replaced. Older version 1 setup files still import and start with no deals.
 - Existing sales history is preserved
 - The current cart is cleared
 - If the imported file does not contain a logo or QR code, the logo and QR already stored on the device are preserved
@@ -213,11 +226,12 @@ The export includes information such as:
 - Product
 - Category
 - Quantity
-- Unit price
-- Line total
+- Regular unit price
+- Line total after savings
+- Promotion name, free item indicator, and line discount
 - Order total
 - Currency
-- A daily summary including starting cash, cash sales, and expected cash
+- A daily summary including discounts, starting cash, cash sales, and expected cash
 
 Older orders created before payment-type tracking was added remain compatible; their payment type may simply be blank or shown as not recorded.
 
@@ -374,6 +388,7 @@ This includes:
 - Products
 - Product accent colors
 - Product menu notes
+- Bundles and automatic offers, including paused deals
 - Category and product order
 - Current cart
 - Sales history
@@ -527,6 +542,7 @@ The project remains intentionally lightweight.
 SimplePOS/
 ├── index.html
 ├── updates.json
+├── tests/promotions.test.cjs
 ├── README.md
 └── LICENSE
 ```
@@ -535,7 +551,7 @@ SimplePOS/
 
 `updates.json` contains user-facing release notes used by the **What's New** modal.
 
-No build process is required.
+No build process is required. To run the pricing, configuration and keypad tests with Node.js, use <code>node --test tests/promotions.test.cjs</code>.
 
 ---
 

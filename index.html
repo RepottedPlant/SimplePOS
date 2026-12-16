@@ -197,6 +197,33 @@
       .cash-mode .announcement-actions{grid-column:1;grid-row:4;padding:0;border:0}
     }
 
+    #settings-promotions [hidden],#cartContent [hidden]{display:none}
+    #dealSelection{margin-bottom:16px}
+    .deal-row,.deal-summary,.deal-totals{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:9px}
+    .deal-row select{flex:1 1 170px;min-width:0}
+    .deal-row input[type=number]{width:74px}
+    .deal-row label{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:750}
+    .deal-row input[type=checkbox]{width:18px;height:18px}
+    .deal-summary{justify-content:space-between;margin:0;padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+    .deal-summary>div:first-child{flex:1 1 220px}
+    .deal-summary .helper{margin:4px 0 0}
+    .deal-totals{justify-content:space-between;font-size:14px;font-weight:750}
+    .deal-saving{color:var(--success-text);font-weight:800;overflow-wrap:anywhere}
+    .deal-chip{display:inline-block;margin-top:6px;padding:4px 7px;font-size:12px;border-radius:7px;background:var(--accent-soft);color:var(--accent-text);font-weight:800}
+    #orderOffers:not(:empty){display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+    #orderOffers .deal-chip{margin-top:0;padding:7px 10px;overflow-wrap:anywhere}
+    .product-card.deal-card,.cart-meta,.cart-name{overflow-wrap:anywhere}
+    .deal-card>div:first-of-type{width:100%}
+    .deal-card .qty-badge.visible+div .product-name{max-width:calc(100% - 36px)}
+    .deal-card .product-note{position:static;max-width:100%;margin-top:6px;text-align:left}
+    .deal-card .product-price{margin-top:10px}
+    .custom-deal{margin:10px 0 15px;color:var(--accent-text);font-size:14px;font-weight:800}
+    .custom-deal summary{cursor:pointer;padding:7px 0}
+    .custom-deal .helper{font-weight:500;margin:5px 0}
+    .custom-deal form{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
+    .custom-deal input,.custom-deal select{padding:9px;font-size:16px}
+    .custom-deal .btn{padding:8px 11px}
+    @media(max-width:600px){.deal-row select{flex-basis:100%}.deal-row{background:var(--surface-2);padding:8px;border-radius:12px}}
   </style>
 </head>
 <body>
@@ -225,7 +252,7 @@
       <section class="panel catalog-panel">
         <div class="catalog-layout">
           <aside><div class="section-label">Categories</div><div class="category-nav" id="categoryNav"></div></aside>
-          <div><div class="section-label" id="productSectionLabel">All Products</div><div class="product-grid" id="productGrid"></div></div>
+          <div><div class="section-label" id="productSectionLabel">All Products</div><div id="orderOffers"></div><div class="product-grid" id="productGrid"></div></div>
         </div>
       </section>
       <aside class="panel cart-panel"><div class="order-panel-header"><div class="section-label">Current Order</div><div class="order-number-pill" id="currentOrderNumber">Order #001</div></div><div id="cartContent"></div></aside>
@@ -408,6 +435,18 @@
         </section>
 
         <section class="panel help-card">
+          <div class="section-label">Bundles & Discounts</div>
+          <h3>Set up a deal</h3>
+          <p>In <strong>Customize → Bundles & Discounts</strong>, choose a deal type and name it.</p>
+          <ul>
+            <li>For a bundle, add the required products and quantities. To include a gift, add another row and tick <strong>Free</strong>. For example, add two coffees and one free cookie.</li>
+            <li>Tap the bundle tile to add the full set. Adding the products individually keeps them separate. You can combine bundles, but other discounts are unavailable until you remove every bundle.</li>
+            <li>For a discount, choose a percentage or a fixed amount. The whole order must exceed the threshold. Choose whether the saving applies to everything or only the selected products.</li>
+            <li>The largest eligible saving applies automatically. Remove a custom discount to restore automatic offers.</li>
+          </ul>
+        </section>
+
+        <section class="panel help-card">
           <div class="section-label">Taking Orders</div>
           <h3>Take an order</h3>
 
@@ -415,10 +454,10 @@
             <li>Choose a category, or tap <strong>All Products</strong> to see everything.</li>
             <li>Tap a product to add it to the order. Tap it again to add another one.</li>
             <li>If you added something by mistake, tap the <strong>−</strong> button next to it.</li>
-            <li>Check the total and the order number.</li>
+            <li>Check the total and any savings. To override an automatic offer, choose <strong>Custom discount</strong> and enter a percentage or amount for this order.</li>
             <li>Choose how the customer is paying: <strong>Cash</strong>, <strong>Card</strong>, <strong>Bank Transfer</strong> or <strong>QR Payment</strong>.</li>
             <li>Tap <strong>Place Order</strong>.</li>
-            <li>Complete the payment step shown on screen. For cash, enter the amount the customer gives you and Simple POS will show the change automatically.</li>
+            <li>Complete the payment step shown on screen. For cash, use the on-screen keypad or tap <strong>Exact Amount</strong>. Check the change before confirming.</li>
             <li>Tap <strong>Confirm Payment</strong>. The order is only added to Sales after this step.</li>
             <li>Call out the order number when the order is ready.</li>
             <li>Open <strong>Sales</strong> and tap <strong>Complete</strong> once the order has been handed over.</li>
@@ -622,6 +661,7 @@ T-Shirt,2500,Clothing,#2B6E4F,Featured</div>
         <div class="settings-side-title">Customize</div>
         <button class="settings-nav-btn active" data-settings-section="branding">General & Branding</button>
         <button class="settings-nav-btn" data-settings-section="products">Products & Categories</button>
+        <button class="settings-nav-btn" data-settings-section="promotions">Bundles & Discounts</button>
         <button class="settings-nav-btn" data-settings-section="payment">Payment Information</button>
         <button class="settings-nav-btn" data-settings-section="danger">⚠ Danger Zone</button>
       </aside>
@@ -710,7 +750,7 @@ T-Shirt,2500,Clothing,#2B6E4F,Featured</div>
 
           <section class="panel settings-card">
             <h2>Configuration Backup & Transfer</h2>
-            <p class="helper">Export the POS setup as a single JSON configuration file and import it on another device or browser. The configuration includes your business settings, selected theme, light/dark preference, brand palette, products, product accents and notes, category order, currency, and payment information. Sales history and the current cart are never included.</p>
+            <p class="helper">Export the POS setup as a single JSON configuration file and import it on another device or browser. The configuration includes your business settings, selected theme, light/dark preference, brand palette, products, saved deals, product accents and notes, category order, currency, and payment information. Sales history and the current cart are never included.</p>
 
             <div class="field">
               <label style="display:flex;gap:8px;align-items:center;font-weight:750;">
@@ -729,7 +769,7 @@ T-Shirt,2500,Clothing,#2B6E4F,Featured</div>
                 <label for="configImportInput">Import configuration</label>
                 <input type="file" id="configImportInput" accept=".json,application/json">
               </div>
-              <div class="helper" style="margin:8px 0 0;">Importing replaces the current setup and product catalogue, preserves existing sales history, and clears the current cart. If the imported file does not contain images, your existing logo and QR code are left unchanged.</div>
+              <div class="helper" style="margin:8px 0 0;">Importing replaces the current setup, products and saved deals, preserves existing sales history, and clears the current cart. If the imported file does not contain images, your existing logo and QR code are left unchanged.</div>
               <div class="inline-actions">
                 <button class="btn outline" id="importConfigBtn">Import Config</button>
               </div>
@@ -808,9 +848,55 @@ T-Shirt,2500,Clothing,#2B6E4F,Featured</div>
             <strong>Note</strong> (for example, <code>Today's Special</code>).</p>
             <div class="drop-zone">
               <input type="file" id="csvInput" accept=".csv,text/csv">
-              <div class="field" style="margin:12px 0 0"><label style="display:flex;gap:8px;align-items:center;font-weight:750"><input type="checkbox" id="replaceProductsCheckbox" style="width:auto">Replace all current products with the CSV</label></div>
+              <div class="field" style="margin:12px 0 0"><label style="display:flex;gap:8px;align-items:center;font-weight:750"><input type="checkbox" id="replaceProductsCheckbox" style="width:auto">Replace all products and clear the cart and saved deals</label></div>
               <div class="inline-actions"><button class="btn primary" id="importCsvBtn">Import CSV</button><button class="btn outline" id="downloadTemplateBtn">Download CSV Template</button></div>
             </div>
+          </section>
+        </div>
+
+        <div class="settings-subscreen" id="settings-promotions">
+          <div class="settings-section-heading">
+            <h2>Bundles & Discounts</h2>
+            <p>Bundles can be combined with other bundles. Otherwise, the biggest eligible discount applies automatically unless you enter a custom discount.</p>
+          </div>
+          <form class="panel settings-card" id="promotionForm">
+            <h2 id="promotionHeading">Create a deal</h2>
+            <div class="field-row">
+              <div class="field">
+                <label for="dealKind">Deal type</label>
+                <select id="dealKind">
+                  <option value="bundle">Bundle</option>
+                  <option value="percent">Percentage off</option>
+                  <option value="amount">Fixed amount off</option>
+                </select>
+              </div>
+              <div class="field"><label for="dealName">Name</label><input id="dealName" required maxlength="80" placeholder="e.g. Lunch special"></div>
+            </div>
+            <div id="bundleFields">
+              <p class="helper">Tap the bundle in the catalog to add the full set. Mark any gifts as free. Leave the price blank to charge the regular prices of the paid items.</p>
+              <div class="field"><label for="bundlePrice">Bundle price (optional)</label><input id="bundlePrice" type="number" min="0" step="0.01" placeholder="Sum of paid items"></div>
+            </div>
+            <div id="discountFields" hidden>
+              <div class="field-row">
+                <div class="field"><label for="dealValue">Discount</label><input id="dealValue" type="number" min="0.01" step="0.01" required></div>
+                <div class="field"><label for="dealMinimum">Order total above</label><input id="dealMinimum" type="number" min="0" step="0.01" required value="0"></div>
+              </div>
+              <div class="field"><label for="dealScope">Apply discount to</label><select id="dealScope"><option value="all">Whole order</option><option value="selected">Selected products</option></select></div>
+              <p class="helper">The total before discounts must exceed the threshold. Use zero for any paid order.</p>
+            </div>
+            <div id="dealSelection">
+              <div class="section-label">Products</div>
+              <div id="dealItems"></div>
+              <button type="button" class="mini-btn" id="addDealItem">＋ Add product</button>
+            </div>
+            <div class="inline-actions">
+              <button class="btn primary" id="saveDeal" type="submit">Create deal</button>
+              <button class="btn secondary" id="cancelDeal" type="button" hidden>Cancel edit</button>
+            </div>
+          </form>
+          <section class="panel settings-card">
+            <h2>Saved deals</h2>
+            <div id="dealList"></div>
           </section>
         </div>
 
@@ -933,7 +1019,7 @@ function safeLocalStorageGet(key){try{return localStorage.getItem(key)}catch(e){
 function safeLocalStorageSet(key,value){try{localStorage.setItem(key,value);return true}catch(e){return false}}
 const HAD_EXISTING_POS_STATE=safeLocalStorageGet(STORAGE_KEY)!==null;
 const CONFIG_FORMAT="simple-pos-config";
-const CONFIG_VERSION=1;
+const CONFIG_VERSION=2;
 const CURRENCIES={LKR:{symbol:"Rs"},USD:{symbol:"$"},EUR:{symbol:"€"},GBP:{symbol:"£"},AUD:{symbol:"A$"},CAD:{symbol:"C$"},INR:{symbol:"₹"},SGD:{symbol:"S$"},AED:{symbol:"AED"},JPY:{symbol:"¥"}};
 const PAYMENT_TYPES=[
   {value:"cash",label:"Cash"},
@@ -941,8 +1027,8 @@ const PAYMENT_TYPES=[
   {value:"bank_transfer",label:"Bank Transfer"},
   {value:"qr",label:"QR Payment"}
 ];
-function defaultState(){return{version:8,businessName:"Simple POS",currencyCode:"LKR",customCurrency:"",branding:{logoDataUrl:"",theme:"classic",mode:"light",primary:"#1f4b99",secondary:"#2f6bd2"},products:[],categoryOrder:[],cart:{},sales:[],startingCash:{},payment:{qrDataUrl:"",bankName:"",accountName:"",accountNumber:"",branch:"",notes:""}}}
-function loadState(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return defaultState();const parsed=JSON.parse(raw),incomingBrand=parsed.branding||{},branding={...defaultState().branding,...incomingBrand};if(incomingBrand&&Object.keys(incomingBrand).length&&!incomingBrand.theme)branding.theme="custom";if(!["light","dark","system"].includes(branding.mode))branding.mode="light";return{...defaultState(),...parsed,branding,products:Array.isArray(parsed.products)?parsed.products:[],categoryOrder:Array.isArray(parsed.categoryOrder)?parsed.categoryOrder:[],cart:parsed.cart||{},sales:Array.isArray(parsed.sales)?parsed.sales:[],startingCash:parsed.startingCash&&typeof parsed.startingCash==="object"&&!Array.isArray(parsed.startingCash)?parsed.startingCash:{},payment:{...defaultState().payment,...(parsed.payment||{})}}}catch(e){return defaultState()}}
+function defaultState(){return{version:8,businessName:"Simple POS",currencyCode:"LKR",customCurrency:"",branding:{logoDataUrl:"",theme:"classic",mode:"light",primary:"#1f4b99",secondary:"#2f6bd2"},products:[],promotions:[],customDiscount:null,categoryOrder:[],cart:{},sales:[],startingCash:{},payment:{qrDataUrl:"",bankName:"",accountName:"",accountNumber:"",branch:"",notes:""}}}
+function loadState(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return defaultState();const parsed=JSON.parse(raw),incomingBrand=parsed.branding||{},branding={...defaultState().branding,...incomingBrand};if(incomingBrand&&Object.keys(incomingBrand).length&&!incomingBrand.theme)branding.theme="custom";if(!["light","dark","system"].includes(branding.mode))branding.mode="light";return{...defaultState(),...parsed,branding,promotions:Array.isArray(parsed.promotions)?parsed.promotions:[],products:Array.isArray(parsed.products)?parsed.products:[],categoryOrder:Array.isArray(parsed.categoryOrder)?parsed.categoryOrder:[],cart:parsed.cart||{},sales:Array.isArray(parsed.sales)?parsed.sales:[],startingCash:parsed.startingCash&&typeof parsed.startingCash==="object"&&!Array.isArray(parsed.startingCash)?parsed.startingCash:{},payment:{...defaultState().payment,...(parsed.payment||{})}}}catch(e){return defaultState()}}
 let state=loadState(),activeCategory="ALL",activeSettingsSection="branding";
 let activeMenuOrderTab="categories",selectedProductOrderCategory="";
 let selectedPaymentType="";
@@ -998,7 +1084,10 @@ function productVisuals(product){
 function paymentTypeLabel(value){const found=PAYMENT_TYPES.find(x=>x.value===value);return found?found.label:(value?String(value):"Not recorded")}
 function selectPaymentType(value){if(!PAYMENT_TYPES.some(x=>x.value===value))return;selectedPaymentType=value;renderCart()}
 function currencySymbol(){return state.currencyCode==="CUSTOM"?(state.customCurrency.trim()||""):(CURRENCIES[state.currencyCode]?.symbol||state.currencyCode||"")}
-function cents(value){return Math.round((Number(value)+Number.EPSILON)*100)}
+function cents(value){
+  const [digits,exponent="0"]=String(Number(value)).split("e");
+  return Math.round(Number(digits+"e"+(Number(exponent)+2)));
+}
 function money(v,symbolOverride=null){const n=Number(v)||0,s=symbolOverride??currencySymbol(),d=Number.isInteger(n)?0:2,f=n.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:2});return s?`${s} ${f}`:f}
 function localDayKey(date=new Date()){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`}
 function saleDay(sale){if(sale?.day)return sale.day;const d=sale?.timestamp?new Date(sale.timestamp):null;return d&&!Number.isNaN(d.getTime())?localDayKey(d):""}
@@ -1011,7 +1100,7 @@ function paymentSalesForDay(day=selectedSalesDay){
   const totals={cash:0,card:0,bank_transfer:0,qr:0,unrecorded:0};
   salesForDay(day).forEach(sale=>{
     const key=PAYMENT_TYPES.some(type=>type.value===sale.paymentType)?sale.paymentType:"unrecorded";
-    totals[key]+=Number(sale.total||0);
+    totals[key]=(cents(totals[key])+cents(sale.total||0))/100;
   });
   return totals;
 }
@@ -1039,7 +1128,86 @@ function orderedProductsForMenu(){
   ordered.push(...state.products.filter(p=>!known.has(p.id)));
   return ordered;
 }
-function cartEntries(){return state.products.map(p=>({...p,qty:state.cart[p.id]||0})).filter(i=>i.qty>0)} function cartTotal(){return cartEntries().reduce((s,i)=>s+i.price*i.qty,0)} function cartItemCount(){return cartEntries().reduce((s,i)=>s+i.qty,0)}
+function isBundle(deal){return deal.kind==="bundle"}
+function activeBundles(){return state.promotions.filter(d=>d.active&&isBundle(d))}
+function bundleInCart(){return activeBundles().some(d=>state.cart[d.id]>0)}
+function bundleProducts(deal){
+  return deal.items.map(item=>({...productById(item.id),qty:item.qty,free:item.free}));
+}
+function bundleDescription(deal){
+  return bundleProducts(deal).map(i=>`${i.qty}× ${i.name}${i.free?" (free)":""}`).join(" + ");
+}
+function bundleUnitPrice(deal){
+  const regular=bundleProducts(deal).reduce((sum,i)=>sum+(i.free?0:cents(i.price)*i.qty),0);
+  return deal.value===null?regular:Math.min(regular,cents(deal.value));
+}
+function discountLabel(d){
+  return (d.kind==="percent"?d.value+"%":money(d.value))+" off"+(d.minimum?` over ${money(d.minimum)}`:"");
+}
+function discountAmount(deal,base){
+  return deal.kind==="percent"?Math.round(base*cents(deal.value)/10000):Math.min(base,cents(deal.value));
+}
+
+// Allocate in integer cents. The last eligible item receives the rounding remainder.
+function allocateDiscount(items,discount,label){
+  let base=items.reduce((sum,i)=>sum+i.net,0);
+  for(const item of items){
+    if(!item.net)continue;
+    const part=item.net===base?discount:Math.round(discount*item.net/base);
+    base-=item.net;
+    item.net-=part;
+    discount-=part;
+    item.promotion=label;
+  }
+}
+function pricedItem(product,qty){
+  const {id,name,category,price}=product;
+  const gross=cents(price)*qty;
+  return {id,name,category,price,qty,gross,net:gross};
+}
+function priceOrder(){
+  const singles=state.products.filter(p=>state.cart[p.id]>0).map(p=>pricedItem(p,state.cart[p.id]));
+  const lines=singles.map(i=>({id:i.id,name:i.name,qty:i.qty,price:i.price,items:[i]}));
+  const bundles=activeBundles().filter(d=>state.cart[d.id]>0);
+  for(const d of bundles){
+    const qty=state.cart[d.id],unit=bundleUnitPrice(d);
+    const items=bundleProducts(d).map(p=>{
+      const i=pricedItem(p,qty*p.qty);
+      i.promotion=d.name;
+      i.bundle=true;
+      if(p.free){i.free=true;i.net=0}
+      return i;
+    });
+    const paid=items.filter(i=>!i.free);
+    allocateDiscount(paid,paid.reduce((sum,i)=>sum+i.net,0)-unit*qty,d.name);
+    lines.push({id:d.id,name:d.name,qty,price:unit/100,description:bundleDescription(d),items});
+  }
+  const items=lines.flatMap(line=>line.items);
+  const subtotal=items.reduce((sum,i)=>sum+i.gross,0);
+  let applied=null;
+  if(!bundles.length){
+    const deals=state.customDiscount?[state.customDiscount]:state.promotions.filter(d=>d.active&&!isBundle(d));
+    let best=0,targets=[];
+    for(const d of deals){
+      if(subtotal<=cents(d.minimum))continue;
+      const eligible=d.items.length?singles.filter(i=>d.items.some(t=>t.id===i.id)):singles;
+      const saving=discountAmount(d,eligible.reduce((sum,i)=>sum+i.net,0));
+      if(saving>best){best=saving;targets=eligible;applied=d}
+    }
+    if(applied)allocateDiscount(targets,best,applied.name);
+  }
+  for(const line of lines){
+    line.total=line.items.reduce((sum,i)=>sum+i.net,0)/100;
+    line.saving=line.items.reduce((sum,i)=>sum+i.gross-i.net,0)/100;
+  }
+  const total=items.reduce((sum,i)=>sum+i.net,0);
+  return {
+    lines,applied,hasBundles:bundles.length>0,count:items.reduce((sum,i)=>sum+i.qty,0),
+    subtotal:subtotal/100,discount:(subtotal-total)/100,total:total/100,
+    items:items.map(({gross,net,...item})=>({...item,discount:(gross-net)/100,lineTotal:net/100}))
+  };
+}
+
 function showToast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove("show"),1600)}
 function showScreen(name){if(name!=="settings")applyBranding();document.querySelectorAll(".screen").forEach(e=>e.classList.remove("active"));document.getElementById(`screen-${name}`).classList.add("active");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.screen===name));if(name==="sales")renderSales();if(name==="payment")renderPaymentDisplay();if(name==="settings"){renderSettings();showSettingsSection(activeSettingsSection)}window.scrollTo({top:0,behavior:"smooth"})}
 function showSettingsSection(name){activeSettingsSection=name;document.querySelectorAll(".settings-subscreen").forEach(e=>e.classList.toggle("active",e.id===`settings-${name}`));document.querySelectorAll(".settings-nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.settingsSection===name));}
@@ -1055,11 +1223,68 @@ function showMenuOrderTab(name){
   });
   if(activeMenuOrderTab==="products")renderProductOrder();
 }
-function renderCategories(){const nav=document.getElementById("categoryNav"),cats=categories();if(activeCategory!=="ALL"&&!cats.includes(activeCategory))activeCategory="ALL";nav.innerHTML=[`<button class="category-btn ${activeCategory==="ALL"?"active":""}" data-cat="ALL">All Products</button>`,...cats.map(c=>`<button class="category-btn ${activeCategory===c?"active":""}" data-cat="${encodeURIComponent(c)}">${esc(c)}</button>`)].join("");nav.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>{activeCategory=b.dataset.cat==="ALL"?"ALL":decodeURIComponent(b.dataset.cat);renderPos()}))}
-function renderProducts(){const g=document.getElementById("productGrid");document.getElementById("productSectionLabel").textContent=activeCategory==="ALL"?"All Products":activeCategory;const visible=activeCategory==="ALL"?orderedProductsForMenu():state.products.filter(p=>p.category===activeCategory);if(!state.products.length){g.innerHTML=`<button class="product-card add-product-card" id="emptyAddProductBtn"><div><div class="product-name">Add your first product</div><div class="product-category">Set up your menu with a name, price and category.</div></div><div class="product-price">＋ Add Product</div></button>`;document.getElementById("emptyAddProductBtn").addEventListener("click",()=>{activeSettingsSection="products";showScreen("settings");resetProductForm();setTimeout(()=>document.getElementById("productNameInput")?.focus(),0)});return}if(!visible.length){g.innerHTML=`<div class="empty-state compact" style="grid-column:1/-1">No products in this category.</div>`;return}g.innerHTML=visible.map(p=>{const q=state.cart[p.id]||0,v=productVisuals(p);return`<button class="product-card" data-add="${p.id}" style="--product-accent:${v.accent};--product-accent-readable:${v.readable};--product-accent-text:${v.text};--product-tint:${v.tint}"><span class="qty-badge ${q?"visible":""}">${q}</span><div><div class="product-name">${esc(p.name)}</div><div class="product-category">${esc(p.category)}</div></div><div class="product-price">${money(p.price)}</div>${p.note?`<div class="product-note">${esc(p.note)}</div>`:""}</button>`}).join("");g.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>addItem(b.dataset.add)))}
+function renderCategories(){const nav=document.getElementById("categoryNav"),cats=[...categories()];
+  if(activeBundles().length&&!cats.includes("Bundles"))cats.unshift("Bundles");
+  if(activeCategory!=="ALL"&&!cats.includes(activeCategory))activeCategory="ALL";nav.innerHTML=[`<button class="category-btn ${activeCategory==="ALL"?"active":""}" data-cat="ALL">All Products</button>`,...cats.map(c=>`<button class="category-btn ${activeCategory===c?"active":""}" data-cat="${encodeURIComponent(c)}">${esc(c)}</button>`)].join("");nav.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>{activeCategory=b.dataset.cat==="ALL"?"ALL":decodeURIComponent(b.dataset.cat);renderPos()}))}
+function renderProducts(){
+  const g=document.getElementById("productGrid");
+  document.getElementById("productSectionLabel").textContent=activeCategory==="ALL"?"All Products":activeCategory;
+  const offers=bundleInCart()||state.customDiscount?[]:state.promotions.filter(d=>d.active&&!isBundle(d));
+  document.getElementById("orderOffers").innerHTML=activeCategory==="Bundles"?"":offers.filter(d=>!d.items.length)
+    .map(d=>`<span class="deal-chip">${esc(d.name)} · ${esc(discountLabel(d))} on the whole order</span>`).join("");
+  if(!state.products.length){
+    g.innerHTML=`<button class="product-card add-product-card" id="emptyAddProductBtn"><div><div class="product-name">Add your first product</div><div class="product-category">Set up your menu with a name, price and category.</div></div><div class="product-price">＋ Add Product</div></button>`;
+    document.getElementById("emptyAddProductBtn").addEventListener("click",()=>{
+      activeSettingsSection="products";showScreen("settings");resetProductForm();
+      setTimeout(()=>document.getElementById("productNameInput")?.focus(),0);
+    });
+    return;
+  }
+  const bundles=activeBundles().map(d=>({id:d.id,name:d.name,category:"Bundles",price:bundleUnitPrice(d)/100,bundle:d}));
+  const visible=[...bundles,...orderedProductsForMenu()].filter(p=>activeCategory==="ALL"||p.category===activeCategory);
+  g.innerHTML=visible.map(p=>{
+    const q=state.cart[p.id]||0,v=productVisuals(p);
+    const labels=p.bundle?[bundleDescription(p.bundle)]:offers.filter(d=>d.items.some(i=>i.id===p.id)).map(discountLabel);
+    return `<button class="product-card ${labels.length?"deal-card":""}" data-add="${esc(p.id)}" style="--product-accent:${v.accent};--product-accent-readable:${v.readable};--product-accent-text:${v.text};--product-tint:${v.tint}">
+      <span class="qty-badge ${q?"visible":""}">${q}</span>
+      <div><div class="product-name">${esc(p.name)}</div><div class="product-category">${esc(p.category)}</div>
+        ${labels.map(label=>`<div class="deal-chip">${esc(label)}</div>`).join(" ")}
+      </div>
+      <div class="product-price">${money(p.price)}</div>
+      ${p.note?`<div class="product-note">${esc(p.note)}</div>`:""}
+    </button>`;
+  }).join("");
+  g.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>addItem(b.dataset.add)));
+}
+
+function discountControls(order){
+  if(order.hasBundles)return '<p class="helper">Bundles can be combined. Other discounts are unavailable until you remove all bundles.</p>';
+  if(state.customDiscount)return '<button class="mini-btn" id="removeCustom">Remove custom discount</button>';
+  return `<details class="custom-deal">
+    <summary>Custom discount</summary>
+    <p class="helper">Applies to this order only. Replaces any automatic offer.</p>
+    <form id="customDiscountForm">
+      <select aria-label="Discount type" name="kind"><option value="percent">%</option><option value="amount">Amount</option></select>
+      <input aria-label="Discount value" name="value" type="number" min="0.01" step="0.01" placeholder="Value" required>
+      <button class="btn outline">Apply</button>
+    </form>
+  </details>`;
+}
+function applyCustomDiscount(event){
+  event.preventDefault();
+  if(bundleInCart())return;
+  const form=new FormData(event.currentTarget),kind=form.get("kind"),value=Number(form.get("value"));
+  const order=priceOrder();
+  if(!Number.isFinite(value)||value<=0||(kind==="percent"?value>100:value>order.subtotal)){
+    alert("Enter a positive discount up to 100% or the order subtotal.");return;
+  }
+  state.customDiscount={name:"Custom discount",kind,value,minimum:0,items:[]};
+  saveState();renderPos();
+}
+
 function renderCart(){
   document.getElementById("currentOrderNumber").textContent=`Order #${formatOrderNumber(nextOrderNumber())}`;
-  const m=document.getElementById("cartContent"),e=cartEntries();
+  const m=document.getElementById("cartContent"),order=priceOrder(),e=order.lines;
 
   if(!e.length){
     selectedPaymentType="";
@@ -1089,16 +1314,21 @@ function renderCart(){
         <div>
           <div class="cart-name">${esc(i.name)}</div>
           <div class="cart-meta">${i.qty} × ${money(i.price)}</div>
+          ${i.description?`<div class="cart-meta">${esc(i.description)}</div>`:""}
+          ${i.saving?`<div class="cart-meta deal-saving">Saved ${money(i.saving)}</div>`:""}
         </div>
-        <div class="line-total">${money(i.qty*i.price)}</div>
+        <div class="line-total">${money(i.total)}</div>
       </div>`).join("")}
     </div>
 
     <div class="cart-footer">
+      ${order.discount?`<div class="deal-totals"><span>Subtotal</span> ${money(order.subtotal)}</div>
+        <div class="deal-totals deal-saving"><span>${order.hasBundles?"Bundle savings":esc(order.applied.name+" · "+discountLabel(order.applied))}</span> −${money(order.discount)}</div>`:""}
       <div class="total-line">
-        <div><div class="total-label">${cartItemCount()} item${cartItemCount()===1?"":"s"}</div></div>
-        <div class="total">${money(cartTotal())}</div>
+        <div class="total-label">${order.count} item${order.count===1?"":"s"}</div>
+        <div class="total">${money(order.total)}</div>
       </div>
+      ${discountControls(order)}
 
       <div class="payment-type-block">
         <div class="payment-type-heading">
@@ -1114,21 +1344,44 @@ function renderCart(){
       </div>
     </div>`;
 
+  document.getElementById("customDiscountForm")?.addEventListener("submit",applyCustomDiscount);
+  document.getElementById("removeCustom")?.addEventListener("click",()=>{
+    state.customDiscount=null;saveState();renderPos();
+  });
   m.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>removeItem(b.dataset.remove)));
   m.querySelectorAll("[data-payment-type]").forEach(b=>b.addEventListener("click",()=>selectPaymentType(b.dataset.paymentType)));
   document.getElementById("clearOrderBtn").addEventListener("click",clearOrder);
   document.getElementById("completeSaleBtn").addEventListener("click",beginPaymentCheckout);
 }
-function renderPos(){renderCategories();renderProducts();renderCart()} function addItem(id){if(!productById(id))return;state.cart[id]=(state.cart[id]||0)+1;saveState();renderPos()} function removeItem(id){const q=state.cart[id]||0;if(q<=1)delete state.cart[id];else state.cart[id]=q-1;saveState();renderPos()} function clearOrder(){if(!Object.keys(state.cart).length||!confirm("Clear this order?"))return;state.cart={};saveState();renderPos()}
+function renderPos(){renderCategories();renderProducts();renderCart()}
+function addItem(id){
+  if(!productById(id)){
+    if(!activeBundles().some(d=>d.id===id))return;
+    if(state.customDiscount&&!confirm("Adding a bundle will remove the custom discount. Continue?"))return;
+    if(priceOrder().applied)showToast("Bundle added. Other discounts removed.");
+    state.customDiscount=null;
+  }
+  state.cart[id]=(state.cart[id]||0)+1;
+  saveState();renderPos();
+}
+function removeItem(id){
+  const q=state.cart[id]||0;
+  if(q<=1)delete state.cart[id];else state.cart[id]=q-1;
+  if(!Object.keys(state.cart).length)state.customDiscount=null;
+  saveState();renderPos();
+}
+function clearOrder(){
+  if(!Object.keys(state.cart).length||!confirm("Clear this order?"))return;
+  state.cart={};state.customDiscount=null;saveState();renderPos();
+}
 function beginPaymentCheckout(){
-  const entries=cartEntries();
-  if(!entries.length)return;
+  const order=priceOrder();
+  if(!order.items.length)return;
   if(!selectedPaymentType){alert("Select a payment type before continuing.");return}
   pendingCheckout={
     paymentType:selectedPaymentType,
-    total:cartTotal(),
-    orderNumber:nextOrderNumber(),
-    items:entries.map(i=>({id:i.id,name:i.name,category:i.category,price:i.price,qty:i.qty}))
+    subtotal:order.subtotal,discount:order.discount,total:order.total,
+    orderNumber:nextOrderNumber(),items:order.items
   };
   renderPaymentCheckout();
   setModalOpen(document.getElementById("paymentCheckoutModal"),true);
@@ -1209,7 +1462,8 @@ function renderPaymentCheckout(){
 function enterCashKey(key){
   if(pendingCheckout?.paymentType!=="cash")return;
   const input=document.getElementById("cashReceivedInput");
-  let raw=input.value;
+  let raw=input.dataset.exact==="yes"&&key!=="Backspace"?"":input.value;
+  input.dataset.exact=key==="Exact"?"yes":"no";
   if(key==="Exact")raw=String(pendingCheckout.total);
   else if(key==="Clear"||key==="Delete")raw="";
   else if(key==="Backspace")raw=raw.slice(0,-1);
@@ -1252,9 +1506,9 @@ function confirmPaymentCheckout(){
   state.sales.push({
     orderNumber,status:"open",completedAt:null,paymentType:checkout.paymentType,timestamp:n.toISOString(),day,
     currencyCode:state.currencyCode,currencySymbol:currencySymbol(),
-    items:checkout.items.map(i=>({...i})),total:checkout.total
+    items:checkout.items,subtotal:checkout.subtotal,discount:checkout.discount,total:checkout.total
   });
-  state.cart={};
+  state.cart={};state.customDiscount=null;
   selectedPaymentType="";
   pendingCheckout=null;
   setModalOpen(document.getElementById("paymentCheckoutModal"),false);
@@ -1322,14 +1576,14 @@ function renderSales(){
   const mount=document.getElementById("salesHistory");
   mount.innerHTML=h.length?h.map(x=>{
     const time=new Date(x.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),
-      items=(x.items||[]).map(i=>`${i.qty}× ${esc(i.name)}`).join(", "),
+      items=(x.items||[]).map(i=>`${i.qty}× ${esc(i.name)}${i.promotion?` (${esc(i.promotion)}${i.free?", free":""})`:""}`).join(", "),
       done=x.status==="completed",
       paymentLabel=x.paymentType?paymentTypeLabel(x.paymentType):"Payment not recorded",
       orderDay=saleDay(x);
     return`<div class="history-row ${done?"completed":""}">
       <div class="history-order-number">#${formatOrderNumber(x.orderNumber)}</div>
       <div class="history-time">${time}</div>
-      <div class="history-items">${items}<div class="history-payment">${esc(paymentLabel)}</div></div>
+      <div class="history-items">${items}${x.discount?`<div class="deal-saving">Saved ${esc(money(x.discount,x.currencySymbol))}</div>`:""}<div class="history-payment">${esc(paymentLabel)}</div></div>
       <div class="history-total">${money(x.total,x.currencySymbol||currencySymbol())}</div>
       <button class="fulfillment-btn ${done?"completed":""}" data-order-day="${orderDay}" data-order-number="${x.orderNumber}">${done?"Completed ✓":"Complete"}</button>
     </div>`;
@@ -1344,7 +1598,7 @@ function csvCell(v){return`"${String(v??"").replaceAll('"','""')}"`} function do
 function exportTodayCSV(){
   const day=selectedSalesDay||localDayKey(),s=salesForDay(day);
   if(!s.length){alert(`There are no sales to export for ${formatSalesDay(day)}.`);return}
-  const rows=[["Date","Order Number","Status","Payment Type","Time","Product","Category","Quantity","Unit Price","Line Total","Order Total","Currency"]];
+  const rows=[["Date","Order Number","Status","Payment Type","Time","Product","Category","Quantity","Unit Price","Line Total","Order Total","Currency","Promotion","Free item","Line Discount"]];
   s.forEach(x=>{
     const d=new Date(x.timestamp),date=saleDay(x)||day,
       time=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),
@@ -1359,9 +1613,10 @@ function exportTodayCSV(){
       i.category||"",
       i.qty,
       i.price,
-      Number(i.qty)*Number(i.price),
+      i.lineTotal??Number(i.qty)*Number(i.price),
       x.total,
-      x.currencyCode||state.currencyCode
+      x.currencyCode||state.currencyCode,
+      i.promotion||"",i.free?"Yes":"",i.discount||0
     ]));
   });
   const paymentTotals=paymentSalesForDay(day);
@@ -1371,7 +1626,8 @@ function exportTodayCSV(){
     ["Date",day],
     ["Orders",s.length],
     ["Open orders",s.filter(x=>x.status!=="completed").length],
-    ["Revenue",s.reduce((a,x)=>a+Number(x.total||0),0)],
+    ["Revenue",s.reduce((a,x)=>a+cents(x.total||0),0)/100],
+    ["Discounts",s.reduce((a,x)=>a+cents(x.discount||0),0)/100],
     ["Items sold",s.reduce((a,x)=>a+(x.items||[]).reduce((z,i)=>z+Number(i.qty||0),0),0)],
     [],
     ["PAYMENT BREAKDOWN"],
@@ -1384,19 +1640,156 @@ function exportTodayCSV(){
     ["CASH DRAWER"],
     ["Starting cash",hasStartingCash(day)?startingCashForDay(day):""],
     ["Cash sales",paymentTotals.cash],
-    ["Expected cash",hasStartingCash(day)?startingCashForDay(day)+paymentTotals.cash:""]
+    ["Expected cash",hasStartingCash(day)?(cents(startingCashForDay(day))+cents(paymentTotals.cash))/100:""]
   );
   downloadTextFile(rows.map(r=>r.map(csvCell).join(",")).join("\n"),`pos-sales-${day}.csv`,"text/csv;charset=utf-8;");
 }
 function resetToday(){const t=localDayKey(),s=salesForDay(t);if(!s.length){alert("There are no sales to reset today.");return}if(prompt("Type RESET to delete today's sales and restart today's order numbers.")!=="RESET")return;state.sales=state.sales.filter(x=>saleDay(x)!==t);saveState();renderAll();showToast("Today's sales and order numbers reset")}
 function renderPaymentDisplay(){document.getElementById("paymentBusinessName").textContent=state.businessName||"Payment";document.getElementById("paymentQr").innerHTML=state.payment.qrDataUrl?`<img src="${state.payment.qrDataUrl}" alt="Payment QR code">`:`<div class="empty-state compact"><div><strong>No QR code added</strong>Add one in Customize → Payment Details.</div></div>`;const f=[["Bank",state.payment.bankName],["Account name",state.payment.accountName],["Account number",state.payment.accountNumber],["Branch",state.payment.branch],["Tranfer Note/Instructions",state.payment.notes]].filter(([,v])=>String(v||"").trim());document.getElementById("bankDetailsDisplay").innerHTML=f.length?f.map(([l,v])=>`<div class="bank-row"><div class="bank-label">${esc(l)}</div><div class="bank-value">${esc(v)}</div></div>`).join(""):`<div class="empty-state compact"><div><strong>No bank details added</strong>Add them in Customize → Payment Details.</div></div>`}
+function validateDeal(d,products){
+  const fail=message=>{throw new Error(message)};
+  if(!d||typeof d.name!=="string"||!d.name.trim()||d.name.length>80||
+    !["bundle","amount","percent"].includes(d.kind)||typeof d.active!=="boolean"||!Array.isArray(d.items)){
+    fail("Enter a name and a valid deal type.");
+  }
+  const validAmount=n=>Number.isSafeInteger(cents(n))&&n>=0&&n===cents(n)/100;
+  if(!validAmount(d.minimum))fail("Enter a non-negative threshold with up to two decimal places.");
+  if(!isBundle(d)||d.value!==null){
+    if(!validAmount(d.value)||(!isBundle(d)&&!d.value))fail("Enter a valid price or discount with up to two decimal places.");
+    if(d.kind==="percent"&&d.value>100)fail("Enter a percentage up to 100.");
+  }
+  const seen=new Set();
+  for(const i of d.items){
+    if(!products.some(p=>p.id===i?.id))fail("Choose an existing product for every row.");
+    if(!Number.isSafeInteger(i.qty)||i.qty<1||typeof i.free!=="boolean"||(!isBundle(d)&&(i.free||i.qty!==1)))fail("Check product quantities and free items.");
+    const key=i.id+"-"+i.free;
+    if(seen.has(key))fail("Each product can appear once as paid and once as free. Use quantity for repeats.");
+    seen.add(key);
+  }
+  if(isBundle(d)&&(!d.items.some(i=>!i.free)||d.items.reduce((n,i)=>n+i.qty,0)<2)){
+    fail("Include at least two units and mark at least one as paid.");
+  }
+}
+
+const dealField=id=>document.getElementById(id);
+function addDealRow(item={}){
+  const row=document.createElement("div");
+  row.className="deal-row";
+  row.innerHTML=`<select aria-label="Product" required>
+      <option value="">Choose product</option>
+      ${orderedProductsForMenu().map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · ${esc(p.category)} · ${esc(money(p.price))}</option>`).join("")}
+    </select>
+    <label>Qty <input type="number" required min="1" step="1" value="${item.qty||1}"></label>
+    <label><input type="checkbox" ${item.free?"checked":""}> Free</label>
+    <button type="button" class="mini-btn delete" aria-label="Remove product">Remove</button>`;
+  row.querySelector("select").value=item.id||"";
+  row.querySelector("button").addEventListener("click",()=>row.remove());
+  dealField("dealItems").append(row);
+}
+function updateDealFields(){
+  const bundle=dealField("dealKind").value==="bundle",percent=dealField("dealKind").value==="percent";
+  const selected=bundle||dealField("dealScope").value==="selected";
+  for(const [id,show] of [["bundleFields",bundle],["discountFields",!bundle],["dealSelection",selected]]){
+    const group=dealField(id);
+    group.hidden=!show;
+    group.querySelectorAll("input,select").forEach(e=>e.disabled=!show);
+  }
+  document.querySelector('label[for="dealValue"]').textContent=percent?"Percentage off (%)":"Amount off";
+  dealField("dealValue").max=percent?"100":"";
+  if(selected&&!dealField("dealItems").childElementCount)addDealRow();
+  dealField("dealItems").querySelectorAll("label").forEach(label=>{
+    label.hidden=!bundle;
+    label.querySelector("input").disabled=!bundle;
+  });
+}
+function editDeal(d){
+  const form=dealField("promotionForm");
+  form.reset();
+  form.dataset.id=d?.id||"";
+  dealField("dealKind").value=d?.kind||"bundle";
+  dealField("dealName").value=d?.name||"";
+  dealField("dealItems").replaceChildren();
+  if(d){
+    dealField(isBundle(d)?"bundlePrice":"dealValue").value=d.value??"";
+    dealField("dealMinimum").value=d.minimum;
+    dealField("dealScope").value=d.items.length?"selected":"all";
+    d.items.forEach(addDealRow);
+  }
+  dealField("promotionHeading").textContent=d?"Edit deal":"Create a deal";
+  dealField("saveDeal").textContent=d?"Save changes":"Create deal";
+  dealField("cancelDeal").hidden=!d;
+  updateDealFields();
+  if(d)form.scrollIntoView({block:"start"});
+}
+function saveDeal(event){
+  event.preventDefault();
+  const existing=state.promotions.find(d=>d.id===event.currentTarget.dataset.id);
+  const kind=dealField("dealKind").value,bundle=kind==="bundle",items=[];
+  if(bundle||dealField("dealScope").value==="selected"){
+    for(const row of dealField("dealItems").children){
+      items.push({id:row.querySelector("select").value,
+        qty:bundle?row.querySelector("[type=number]").valueAsNumber:1,
+        free:bundle&&row.querySelector("[type=checkbox]").checked});
+    }
+    if(!items.length){alert("Add a product first.");return}
+  }
+  const value=dealField(bundle?"bundlePrice":"dealValue").value;
+  const d={id:existing?.id||newProductId(),name:dealField("dealName").value.trim(),
+    kind,active:existing?.active??true,items,value:value===""?null:Number(value),
+    minimum:bundle?0:dealField("dealMinimum").valueAsNumber};
+  try{validateDeal(d,state.products)}catch(e){alert(e.message);return}
+  if(bundle&&d.value!==null&&cents(d.value)>bundleUnitPrice({...d,value:null})){
+    alert("The bundle price cannot exceed the regular total for the paid items.");return;
+  }
+  if(state.cart[d.id]){
+    if(!confirm("Editing this bundle removes it from the current order. Continue?"))return;
+    delete state.cart[d.id];
+  }
+  if(existing)Object.assign(existing,d);else state.promotions.push(d);
+  saveState();renderDeals();renderPos();showToast(existing?"Deal updated":"Deal created");
+}
+function changeDeal(d,action){
+  if(action==="edit"){editDeal(d);return}
+  const remove=action==="delete";
+  if((remove||state.cart[d.id])&&!confirm(`${remove?"Delete":"Pause"} “${d.name}”?${state.cart[d.id]?" This removes it from the current order.":""} Past sales will stay unchanged.`))return;
+  delete state.cart[d.id];
+  if(remove)state.promotions=state.promotions.filter(x=>x.id!==d.id);
+  else d.active=!d.active;
+  saveState();renderDeals();renderPos();
+}
+function renderDeals(){
+  editDeal();
+  const list=dealField("dealList");
+  list.innerHTML=state.promotions.map(d=>{
+    const scope=d.items.length?d.items.map(i=>productById(i.id).name).join(", "):"Whole order";
+    const details=isBundle(d)?`${money(bundleUnitPrice(d)/100)} · ${bundleDescription(d)}`:`${discountLabel(d)} · ${scope}`;
+    return `<div class="deal-summary">
+      <div><strong>${esc(d.name)}</strong> <span class="deal-chip">${d.active?"Active":"Paused"}</span>
+        <p class="helper">${esc(details)}</p></div>
+      <div class="inline-actions">
+        <button class="mini-btn" data-action="edit">Edit</button>
+        <button class="mini-btn" data-action="toggle">${d.active?"Pause":"Enable"}</button>
+        <button class="mini-btn delete" data-action="delete">Delete</button>
+      </div>
+    </div>`;
+  }).join("")||'<p class="helper">Your bundles and automatic discounts will appear here.</p>';
+  list.querySelectorAll(".deal-summary").forEach((row,index)=>{
+    row.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>changeDeal(state.promotions[index],b.dataset.action)));
+  });
+}
+dealField("promotionForm").addEventListener("submit",saveDeal);
+dealField("cancelDeal").addEventListener("click",()=>editDeal());
+dealField("dealKind").addEventListener("change",updateDealFields);
+dealField("dealScope").addEventListener("change",updateDealFields);
+dealField("addDealItem").addEventListener("click",()=>{addDealRow();updateDealFields()});
+
 function renderSettings(){
   document.getElementById("businessNameInput").value=state.businessName||"";
   document.getElementById("currencySelect").value=state.currencyCode||"LKR";
   document.getElementById("customCurrencyInput").value=state.customCurrency||"";
   document.getElementById("customCurrencyField").style.display=state.currencyCode==="CUSTOM"?"block":"none";
   document.getElementById("categorySuggestions").innerHTML=categories().map(c=>`<option value="${esc(c)}"></option>`).join("");
-  renderBrandingSettings();renderCategoryOrder();renderProductManagement();renderProductOrder();renderPaymentSettings();showMenuOrderTab(activeMenuOrderTab);
+  renderDeals();renderBrandingSettings();renderCategoryOrder();renderProductManagement();renderProductOrder();renderPaymentSettings();showMenuOrderTab(activeMenuOrderTab);
 }
 
 function renderBrandingSettings(){
@@ -1534,9 +1927,12 @@ function renderProductManagement(){const m=document.getElementById("productManag
 function saveProduct(){const id=document.getElementById("editingProductId").value,n=document.getElementById("productNameInput").value.trim(),p=Number(document.getElementById("productPriceInput").value),c=document.getElementById("productCategoryInput").value.trim(),useColor=document.getElementById("useProductColorCheckbox").checked,color=useColor?document.getElementById("productColorInput").value:"",note=document.getElementById("productNoteInput").value.trim();if(!n){alert("Enter a product name.");return}if(!Number.isFinite(p)||p<0){alert("Enter a valid price.");return}if(!c){alert("Enter a category.");return}if(id){const x=productById(id);if(!x)return;const previousCategory=x.category;x.name=n;x.price=p;x.category=c;x.color=color;x.note=note;if(previousCategory!==c){state.products=state.products.filter(item=>item.id!==x.id);state.products.push(x)}showToast("Product updated")}else{state.products.push({id:newProductId(),name:n,price:p,category:c,color,note});showToast("Product added")}saveState();resetProductForm();renderAll();showScreen("settings");showSettingsSection("products")}
 function beginEditProduct(id){const p=productById(id);if(!p)return;document.getElementById("editingProductId").value=p.id;document.getElementById("productNameInput").value=p.name;document.getElementById("productPriceInput").value=p.price;document.getElementById("productCategoryInput").value=p.category;document.getElementById("productNoteInput").value=p.note||"";const hasColor=isHexColor(p.color);document.getElementById("useProductColorCheckbox").checked=hasColor;document.getElementById("productColorInput").value=hasColor?normalizeHex(p.color):"#FF5A2F";document.getElementById("productColorField").classList.toggle("visible",hasColor);document.getElementById("saveProductBtn").textContent="Save Changes";document.getElementById("cancelProductEditBtn").style.display="inline-block";showSettingsSection("products");document.getElementById("productNameInput").focus()}
 function resetProductForm(){document.getElementById("editingProductId").value="";document.getElementById("productNameInput").value="";document.getElementById("productPriceInput").value="";document.getElementById("productCategoryInput").value="";document.getElementById("productNoteInput").value="";document.getElementById("useProductColorCheckbox").checked=false;document.getElementById("productColorInput").value="#FF5A2F";document.getElementById("productColorField").classList.remove("visible");document.getElementById("saveProductBtn").textContent="Add Product";document.getElementById("cancelProductEditBtn").style.display="none"}
-function deleteProduct(id){const p=productById(id);if(!p||!confirm(`Delete "${p.name}"? Past sales will remain in sales history.`))return;state.products=state.products.filter(x=>x.id!==id);delete state.cart[id];saveState();if(document.getElementById("editingProductId").value===id)resetProductForm();renderAll();showScreen("settings");showToast("Product deleted")}
+function deleteProduct(id){
+  const linked=state.promotions.filter(d=>d.items.some(i=>i.id===id));
+  if(linked.length){alert("First remove this product from the following deals in Bundles & Discounts.\n"+linked.map(d=>d.name).join(", "));return}
+  const p=productById(id);if(!p||!confirm(`Delete "${p.name}"? Past sales will remain in sales history.`))return;state.products=state.products.filter(x=>x.id!==id);delete state.cart[id];if(!Object.keys(state.cart).length)state.customDiscount=null;saveState();if(document.getElementById("editingProductId").value===id)resetProductForm();renderAll();showScreen("settings");showToast("Product deleted")}
 function parseCSV(text){const rows=[];let row=[],cell="",quoted=false;for(let i=0;i<text.length;i++){const ch=text[i];if(quoted){if(ch==='"'&&text[i+1]==='"'){cell+='"';i++}else if(ch==='"')quoted=false;else cell+=ch}else{if(ch==='"')quoted=true;else if(ch===","){row.push(cell);cell=""}else if(ch==="\n"){row.push(cell);rows.push(row);row=[];cell=""}else if(ch!=="\r")cell+=ch}}row.push(cell);if(row.some(v=>String(v).trim()!==""))rows.push(row);return rows}
-async function importCSV(){const input=document.getElementById("csvInput"),file=input.files?.[0];if(!file){alert("Choose a CSV file first.");return}let text;try{text=await file.text()}catch(e){alert("Could not read that CSV file.");return}const rows=parseCSV(text);if(rows.length<2){alert("The CSV does not contain any product rows.");return}const h=rows[0].map(x=>String(x).replace(/^\uFEFF/,"").trim().toLowerCase()),ni=h.findIndex(x=>["product name","product","name"].includes(x)),pi=h.indexOf("price"),ci=h.indexOf("category"),coli=h.findIndex(x=>["color","product color","accent color"].includes(x)),notei=h.findIndex(x=>["note","product note","menu note","label"].includes(x));if(ni<0||pi<0||ci<0){alert('CSV headers must include "Product name", "Price", and "Category".');return}const imported=[],errors=[];rows.slice(1).forEach((r,i)=>{const name=String(r[ni]??"").trim(),category=String(r[ci]??"").trim(),raw=String(r[pi]??"").trim(),price=Number(raw.replace(/[^0-9.\-]/g,"")),rawColor=coli>=0?String(r[coli]??"").trim():"",color=rawColor&&isHexColor(rawColor)?normalizeHex(rawColor):"",note=notei>=0?String(r[notei]??"").trim():"";if(!name&&!category&&!raw&&!rawColor&&!note)return;if(!name||!category||!Number.isFinite(price)||price<0||(rawColor&&!color)){errors.push(i+2);return}imported.push({name,price,category,color,note,colorProvided:coli>=0,noteProvided:notei>=0})});if(!imported.length){alert("No valid products were found in the CSV.");return}const replace=document.getElementById("replaceProductsCheckbox").checked;if(replace){if(!confirm(`Replace all ${state.products.length} current product(s) with ${imported.length} imported product(s)?`))return;state.products=imported.map(p=>({id:newProductId(),name:p.name,price:p.price,category:p.category,color:p.color||"",note:p.note||""}));state.cart={}}else imported.forEach(x=>{const e=state.products.find(p=>p.name.trim().toLowerCase()===x.name.toLowerCase()&&p.category.trim().toLowerCase()===x.category.toLowerCase());if(e){e.name=x.name;e.category=x.category;e.price=x.price;if(x.colorProvided)e.color=x.color||"";if(x.noteProvided)e.note=x.note||""}else state.products.push({id:newProductId(),name:x.name,price:x.price,category:x.category,color:x.color||"",note:x.note||""})});saveState();input.value="";renderAll();showScreen("settings");showToast(`${imported.length} product(s) imported${errors.length?`; ${errors.length} skipped`:""}`)}
+async function importCSV(){const input=document.getElementById("csvInput"),file=input.files?.[0];if(!file){alert("Choose a CSV file first.");return}let text;try{text=await file.text()}catch(e){alert("Could not read that CSV file.");return}const rows=parseCSV(text);if(rows.length<2){alert("The CSV does not contain any product rows.");return}const h=rows[0].map(x=>String(x).replace(/^\uFEFF/,"").trim().toLowerCase()),ni=h.findIndex(x=>["product name","product","name"].includes(x)),pi=h.indexOf("price"),ci=h.indexOf("category"),coli=h.findIndex(x=>["color","product color","accent color"].includes(x)),notei=h.findIndex(x=>["note","product note","menu note","label"].includes(x));if(ni<0||pi<0||ci<0){alert('CSV headers must include "Product name", "Price", and "Category".');return}const imported=[],errors=[];rows.slice(1).forEach((r,i)=>{const name=String(r[ni]??"").trim(),category=String(r[ci]??"").trim(),raw=String(r[pi]??"").trim(),price=Number(raw.replace(/[^0-9.\-]/g,"")),rawColor=coli>=0?String(r[coli]??"").trim():"",color=rawColor&&isHexColor(rawColor)?normalizeHex(rawColor):"",note=notei>=0?String(r[notei]??"").trim():"";if(!name&&!category&&!raw&&!rawColor&&!note)return;if(!name||!category||!Number.isFinite(price)||price<0||(rawColor&&!color)){errors.push(i+2);return}imported.push({name,price,category,color,note,colorProvided:coli>=0,noteProvided:notei>=0})});if(!imported.length){alert("No valid products were found in the CSV.");return}const replace=document.getElementById("replaceProductsCheckbox").checked;if(replace){if(!confirm(`Replace all ${state.products.length} current product(s) with ${imported.length} imported product(s)? This clears the cart and all saved deals.`))return;state.products=imported.map(p=>({id:newProductId(),name:p.name,price:p.price,category:p.category,color:p.color||"",note:p.note||""}));state.cart={};state.customDiscount=null;state.promotions=[]}else imported.forEach(x=>{const e=state.products.find(p=>p.name.trim().toLowerCase()===x.name.toLowerCase()&&p.category.trim().toLowerCase()===x.category.toLowerCase());if(e){e.name=x.name;e.category=x.category;e.price=x.price;if(x.colorProvided)e.color=x.color||"";if(x.noteProvided)e.note=x.note||""}else state.products.push({id:newProductId(),name:x.name,price:x.price,category:x.category,color:x.color||"",note:x.note||""})});saveState();input.value="";renderAll();showScreen("settings");showToast(`${imported.length} product(s) imported${errors.length?`; ${errors.length} skipped`:""}`)}
 function downloadCsvTemplate(){const s=[["Product name","Price","Category","Color","Note"],["T-Shirt","2500","Clothing","#2B6E4F","Featured"],["Cap","1500","Accessories","",""]];downloadTextFile(s.map(r=>r.map(csvCell).join(",")).join("\n"),"products-template.csv","text/csv;charset=utf-8;")}
 
 
@@ -1573,7 +1969,9 @@ function buildExportConfig(includeMedia=false){
     currencyCode:state.currencyCode||"LKR",
     customCurrency:state.customCurrency||"",
     branding,
+    promotions:state.promotions,
     products:state.products.map(p=>({
+      id:p.id,
       name:p.name,
       price:Number(p.price)||0,
       category:p.category,
@@ -1593,10 +1991,10 @@ function exportConfig(){
 function validateImportedConfig(raw){
   if(!raw||typeof raw!=="object")throw new Error("This file does not contain a valid configuration.");
   if(raw.format!==CONFIG_FORMAT)throw new Error("This is not a Simple POS configuration file.");
-  if(Number(raw.configVersion)!==CONFIG_VERSION)throw new Error(`Unsupported config version: ${raw.configVersion??"unknown"}.`);
+  if(![1,CONFIG_VERSION].includes(Number(raw.configVersion)))throw new Error(`Unsupported config version: ${raw.configVersion??"unknown"}.`);
 
   const productsRaw=Array.isArray(raw.products)?raw.products:[];
-  const products=[];
+  const products=[],ids=new Map();
   for(const item of productsRaw){
     const name=safeConfigString(item?.name,80).trim();
     const category=safeConfigString(item?.category,50).trim();
@@ -1605,14 +2003,32 @@ function validateImportedConfig(raw){
     const note=safeConfigString(item?.note,50).trim();
     if(!name||!category||!Number.isFinite(price)||price<0)continue;
     if(color&&!isHexColor(color))continue;
+    const id=newProductId();
+    if(Number(raw.configVersion)===CONFIG_VERSION){
+      if(typeof item.id!=="string"||!item.id||ids.has(item.id))throw new Error("Invalid or duplicate product ID.");
+      ids.set(item.id,id);
+    }
     products.push({
-      id:newProductId(),
+      id,
       name,
       price,
       category,
       color:color?normalizeHex(color):"",
       note
     });
+  }
+
+  const promotions=[];
+  if(Number(raw.configVersion)===CONFIG_VERSION){
+    if(!Array.isArray(raw.promotions))throw new Error("Invalid deals list.");
+    for(const entry of raw.promotions){
+      if(!Array.isArray(entry?.items))throw new Error("Invalid deal products.");
+      const {name,kind,value,minimum,active}=entry;
+      const items=entry.items.map(i=>({id:ids.get(i?.id),qty:i?.qty,free:i?.free}));
+      const deal={id:newProductId(),name,kind,value,minimum,active,items};
+      validateDeal(deal,products);
+      promotions.push(deal);
+    }
   }
 
   const currency=String(raw.currencyCode||"LKR");
@@ -1657,6 +2073,7 @@ function validateImportedConfig(raw){
     customCurrency:safeConfigString(raw.customCurrency||"",8).trim(),
     branding,
     products,
+    promotions,
     categoryOrder,
     payment
   };
@@ -1681,7 +2098,7 @@ async function importConfig(){
     return;
   }
 
-  const message=`Import this configuration?\n\nThis will replace the current business settings, products, category order, brand colors and payment information.\n\nExisting sales history will be kept, but the current cart will be cleared.`;
+  const message=`Import this configuration?\n\nThis will replace the current business settings, products, saved deals, category order, brand colors and payment information.\n\nExisting sales history will be kept, but the current cart will be cleared.`;
   if(!confirm(message))return;
 
   state.businessName=incoming.businessName;
@@ -1689,9 +2106,10 @@ async function importConfig(){
   state.customCurrency=incoming.customCurrency;
   state.branding=incoming.branding;
   state.products=incoming.products;
+  state.promotions=incoming.promotions;
   state.categoryOrder=incoming.categoryOrder;
   state.payment=incoming.payment;
-  state.cart={};
+  state.cart={};state.customDiscount=null;
   activeCategory="ALL";
 
   saveState();
