@@ -330,3 +330,117 @@ test("declining a new bundle preserves a custom discount and accepting removes i
   assert.equal(state.customDiscount,null);
   assert.equal(app.priceOrder().total,380);
 });
+
+test("declining an automatic gift leaves the price fixed and all other discounts off",()=>{
+  const {app,state}=setup({coffee:2},[gift,offer("percent",50)]);
+  const key=app.priceOrder().lines.find(i=>i.free).key;
+  app.changeGift(key);
+  const order=app.priceOrder();
+  assert.equal(order.hasBundles,true);
+  assert.equal(order.applied,null);
+  assert.equal(order.total,900);
+  assert.equal(order.count,2);
+  assert.equal(order.discount,0);
+  assert.equal(order.subtotal,900);
+  assert.equal(order.items.some(i=>i.free),false);
+  assert.equal(order.removedGifts[0].qty,1);
+  assert.equal(state.cart.coffee,2);
+  assert.equal(app.loadState().cartGifts[0].declined,1);
+  app.changeGift(key,true);
+  assert.equal(app.priceOrder().count,3);
+  assert.equal(app.priceOrder().discount,120);
+  assert.equal(app.priceOrder().total,900);
+});
+
+test("one-tap sets expose gifts separately and keep their fixed price and paid savings",()=>{
+  const deal={...gift,value:820};
+  const {app}=setup({gift:2},[deal]);
+  const order=app.priceOrder();
+  const key=order.lines.find(i=>i.free).key;
+  assert.equal(order.lines.find(i=>!i.free).items.length,1);
+  app.changeGift(key);
+  const partial=app.priceOrder();
+  assert.equal(partial.items.find(i=>i.free).qty,1);
+  assert.equal(partial.discount,280);
+  assert.equal(partial.total,1640);
+  app.changeGift("all");
+  const declined=app.priceOrder();
+  assert.equal(declined.count,4);
+  assert.equal(declined.total,1640);
+  assert.equal(declined.subtotal,1800);
+  assert.equal(declined.discount,160);
+  assert.equal(declined.removedGifts[0].qty,2);
+  app.changeGift(key,true);
+  assert.equal(app.priceOrder().count,5);
+  app.changeGift("all",true);
+  assert.equal(app.priceOrder().discount,400);
+});
+
+test("each newly earned gift starts included while earlier declines persist",()=>{
+  const {app}=setup({coffee:2},[gift]);
+  app.changeGift("all");
+  app.addItem("tea");
+  assert.equal(app.priceOrder().count,3);
+  app.addItem("coffee");
+  app.addItem("coffee");
+  assert.equal(app.priceOrder().items.find(i=>i.free).qty,1);
+  assert.equal(app.priceOrder().removedGifts[0].qty,1);
+  app.removeItem("coffee");
+  assert.equal(app.priceOrder().items.some(i=>i.free),false);
+  app.removeItem("coffee");
+  app.removeItem("coffee");
+  assert.equal(app.priceOrder().removedGifts.length,0);
+  app.addItem("coffee");
+  assert.equal(app.priceOrder().items.find(i=>i.free).qty,1);
+});
+
+test("declined converted units stay out of the cart when eligibility ends",()=>{
+  for(const cart of [{coffee:2,cookie:2},{gift:1,cookie:2}]){
+    const {app,state}=setup(cart,[gift]);
+    app.changeGift("all");
+    assert.equal(state.cart.cookie,1);
+    assert.equal(app.priceOrder().total,1020);
+    app.removeItem(cart.gift?"gift":"coffee");
+    assert.equal(state.cart.cookie,1);
+    assert.equal(app.priceOrder().total,cart.gift?120:570);
+    assert.equal(app.priceOrder().removedGifts.length,0);
+  }
+});
+
+test("undo restores converted units and keeps paid extras separate",()=>{
+  const {app,state}=setup({coffee:2,cookie:1},[gift]);
+  app.changeGift("all");
+  assert.equal(state.cart.cookie,undefined);
+  app.addItem("cookie");
+  assert.equal(app.priceOrder().total,1020);
+  app.changeGift("all",true);
+  assert.equal(app.priceOrder().total,1020);
+  assert.equal(app.priceOrder().count,4);
+  app.removeItem("coffee");
+  assert.equal(state.cart.cookie,2);
+  assert.equal(app.priceOrder().total,690);
+});
+
+test("decline and restore all handle multiple gifts, bundle sources and same-product gifts",()=>{
+  const deal={...gift,items:[item("coffee"),item("coffee",1,true),item("cookie",2,true)]};
+  const {app,state}=setup({coffee:1,gift:1},[deal]);
+  const before=app.priceOrder();
+  const key=before.lines.find(i=>i.free&&i.source==="tile"&&i.id==="cookie").key;
+  app.changeGift(key);
+  const partial=app.priceOrder();
+  assert.equal(partial.lines.find(i=>i.key===key).qty,1);
+  assert.equal(partial.lines.find(i=>i.free&&i.id==="cookie"&&i.source==="auto").qty,2);
+  app.changeGift("all");
+  assert.equal(app.priceOrder().count,2);
+  assert.equal(app.priceOrder().total,900);
+  assert.equal(app.priceOrder().discount,0);
+  app.changeGift("all",true);
+  assert.equal(app.priceOrder().count,before.count);
+  assert.equal(app.priceOrder().discount,before.discount);
+  app.changeGift("all");
+  app.confirm=()=>true;
+  app.clearOrder();
+  assert.equal(state.cartGifts.length,0);
+  app.addItem("gift");
+  assert.equal(app.priceOrder().count,4);
+});

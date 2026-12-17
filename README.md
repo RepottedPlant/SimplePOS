@@ -43,7 +43,11 @@ Use **Customize → Bundles & Discounts** to create, edit, pause, or delete deal
 
 Tap the bundle tile or add its paid products separately. Each complete set first makes matching items already in the cart free, then supplies any missing gifts. Items needed as paid parts of a bundle stay reserved.
 
-For example, if the cart already contains a cookie when the second coffee qualifies for a free cookie, that cookie becomes **Free**. If there is no cookie, the cart adds one. A cookie tapped afterward is a paid extra until another set qualifies. Removing a required coffee restores the original cookie’s price or removes the automatically supplied cookie. Free items never trigger another bundle.
+For example, if the cart already contains a cookie when the second coffee qualifies for a free cookie, that cookie becomes **Free**. If there is no cookie, the cart adds one. A cookie tapped afterward is a paid extra until another set qualifies. Removing a required coffee restores the original cookie’s price or removes the automatically supplied cookie, unless the gift was declined. Free items never trigger another bundle.
+
+**Declining a gift** works the same way for automatic and one-tap bundles. Tap **Remove** beside a gift to remove one unit or **Remove all gifts** to decline all available gifts. Use **Restore** or **Restore all gifts** if the customer changes their mind. The paid items, amount due and discount rules stay the same.
+
+The cart remembers the choice across reloads for the current order. Each new qualifying set offers its gifts as usual. A declined gift stays out of the order even if it started as a paid item and you later break the bundle. Counts, savings, sales history and CSV exports include only items the customer takes.
 
 Different bundles and multiple copies can share an order. The cart keeps one-tap sets intact. For individually added products, it chooses the combination of bundles with the largest total saving, preferring earlier saved bundles on ties. Each unit counts once. Remove individual products to recalculate the matches.
 
