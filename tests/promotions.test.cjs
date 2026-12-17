@@ -639,3 +639,64 @@ test("switching away and back keeps a separately tapped extra alongside the gift
   assert.equal(app.priceOrder().count,4);
   assert.equal(app.priceOrder().total,1020);
 });
+
+test("15% off up to Rs 300 starts at Rs 2,000 and stays capped on larger orders",()=>{
+  const deal={...offer("percent",15,2000),maxDiscount:300};
+  const {app,state}=setup({coffee:1},[deal]);
+  for(const [price,total] of [[1999.99,1999.99],[2000,1700],[2500,2200],[4000,3700]]){
+    state.products[0].price=price;
+    assert.equal(app.priceOrder().total,total);
+  }
+  assert.match(app.discountLabel(deal),/15% off up to Rs 300 on orders of Rs/);
+  state.promotions[0].maxDiscount=null;
+  assert.equal(app.priceOrder().total,3400);
+  assert.doesNotMatch(app.discountLabel(state.promotions[0]),/up to/);
+});
+
+test("the cap is shared across eligible lines and allocated to the cent",()=>{
+  const deal={...offer("percent",15,2000,[item("coffee"),item("tea")]),maxDiscount:300.01};
+  const {app,state}=setup({coffee:2,tea:2,cookie:5},[deal]);
+  assert.equal(app.priceOrder().discount,225);
+  state.cart.tea=5;
+  const order=app.priceOrder();
+  assert.equal(order.discount,300.01);
+  assert.equal(order.items.find(i=>i.id==="cookie").discount,0);
+  assert.equal(order.items.reduce((sum,i)=>sum+app.cents(i.discount),0),30001);
+  assert.equal(order.total,2699.99);
+});
+
+test("capped savings compete with other discounts and both automatic and one-tap bundles",()=>{
+  const capped={...offer("percent",20),maxDiscount:30};
+  for(const cart of [{pair:1},{tea:1,cookie:1}]){
+    const {app,state}=setup(cart,[pair,capped,offer("amount",35)]);
+    const order=app.priceOrder();
+    assert.equal(order.total,380);
+    assert.equal(order.comparison.discountTotal,385);
+    state.promotions.pop();
+    assert.equal(app.priceOrder().comparison.discountTotal,390);
+    app.chooseDeal("discount");
+    assert.equal(app.priceOrder().total,390);
+    state.customDiscount={...offer("percent",50),maxDiscount:21.25};
+    assert.equal(app.priceOrder().total,398.75);
+  }
+});
+
+test("backups preserve caps and prevent older readers from silently ignoring them",()=>{
+  const {app,state}=setup({},[offer("percent",15,2000,[item("coffee")])]);
+  const legacy=app.buildExportConfig();
+  assert.equal(legacy.configVersion,2);
+  assert.equal(app.validateImportedConfig(legacy).promotions[0].maxDiscount,null);
+  state.promotions[0].maxDiscount=300.25;
+  const data=JSON.parse(JSON.stringify(app.buildExportConfig()));
+  assert.equal(data.configVersion,3);
+  const copy=app.validateImportedConfig(data);
+  assert.equal(copy.promotions[0].maxDiscount,300.25);
+  assert.equal(copy.promotions[0].items[0].id,copy.products[0].id);
+  for(const invalid of [0,-1,0.001,"300",true,{}]){
+    data.promotions[0].maxDiscount=invalid;
+    assert.throws(()=>app.validateImportedConfig(data),/maximum/);
+  }
+  for(const d of [gift,offer("amount",15)]){
+    assert.throws(()=>app.validateDeal({...d,maxDiscount:10},products),/maximum/);
+  }
+});

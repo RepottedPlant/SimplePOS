@@ -247,7 +247,9 @@
     .custom-deal .helper{font-weight:500;margin:5px 0}
     .custom-deal form{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
     .custom-deal input,.custom-deal select{padding:9px;font-size:16px}
-    .custom-deal .btn{padding:8px 11px}
+    .custom-deal .btn{padding:8px 11px;grid-column:3;grid-row:1}
+    .custom-cap{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:13px}
+    .custom-cap input{flex:1;min-width:0}
     @media(max-width:600px){.deal-row select{flex-basis:100%}.deal-row{background:var(--surface-2);padding:8px;border-radius:12px}}
   </style>
 </head>
@@ -469,6 +471,7 @@
             <li>Under <strong>Choose a deal</strong>, tap <strong>Bundle</strong> or <strong>Discount</strong> to select the customer’s preference. Tap <strong>Use best price</strong> to return to automatic pricing.</li>
             <li>Tap <strong>Remove</strong> next to a free item to decline it, or <strong>Remove all gifts</strong> to decline every gift. Tap <strong>Restore</strong> to undo. Removing a gift keeps the paid products and recalculates both totals. Only accepted gifts appear in Sales.</li>
             <li>For a discount, choose a percentage or a fixed amount. The discount applies when the order subtotal reaches the minimum. Choose whether the saving applies to everything or only the selected products.</li>
+            <li>For percentage offers, set <strong>Maximum discount per order</strong> to limit the total saving across eligible products. Leave it blank for no limit. For example, 15% off up to Rs 300 on orders of Rs 2,000 or more saves Rs 300 on a Rs 2,500 order.</li>
             <li>When a bundle is selected, matching products already ordered become free and any missing gifts are added. With a discount, you keep the items you ordered without any additional gifts. A custom discount overrides both options until you remove it or finish the order.</li>
           </ul>
         </section>
@@ -908,8 +911,13 @@ T-Shirt,2500,Clothing,#2B6E4F,Featured</div>
                 <div class="field"><label for="dealValue">Discount</label><input id="dealValue" type="number" min="0.01" step="0.01" required></div>
                 <div class="field"><label for="dealMinimum">Minimum order subtotal</label><input id="dealMinimum" type="number" min="0" step="0.01" required value="0"></div>
               </div>
+              <p class="helper">The minimum uses the full order subtotal before discounts, excluding automatically added gifts. Enter zero for any order.</p>
+              <div class="field" id="dealCapField" hidden>
+                <label for="dealCap">Maximum discount per order (optional)</label>
+                <input id="dealCap" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="No limit" aria-describedby="dealCapHelp" disabled>
+                <p class="helper" id="dealCapHelp">Enter the most a customer can save in your store currency. Leave blank for no limit.</p>
+              </div>
               <div class="field"><label for="dealScope">Apply discount to</label><select id="dealScope"><option value="all">Whole order</option><option value="selected">Selected products</option></select></div>
-              <p class="helper">The regular subtotal must reach this amount. Automatically added gifts do not count. Use zero for any paid order.</p>
             </div>
             <div id="dealSelection">
               <div class="section-label">Products</div>
@@ -1046,7 +1054,7 @@ function safeLocalStorageGet(key){try{return localStorage.getItem(key)}catch(e){
 function safeLocalStorageSet(key,value){try{localStorage.setItem(key,value);return true}catch(e){return false}}
 const HAD_EXISTING_POS_STATE=safeLocalStorageGet(STORAGE_KEY)!==null;
 const CONFIG_FORMAT="simple-pos-config";
-const CONFIG_VERSION=2;
+const CONFIG_VERSION=3;
 const CURRENCIES={LKR:{symbol:"Rs"},USD:{symbol:"$"},EUR:{symbol:"€"},GBP:{symbol:"£"},AUD:{symbol:"A$"},CAD:{symbol:"C$"},INR:{symbol:"₹"},SGD:{symbol:"S$"},AED:{symbol:"AED"},JPY:{symbol:"¥"}};
 const PAYMENT_TYPES=[
   {value:"cash",label:"Cash"},
@@ -1267,10 +1275,14 @@ function bundleUnitPrice(deal){
   return deal.value===null?regular:Math.min(regular,cents(deal.value));
 }
 function discountLabel(d){
-  return (d.kind==="percent"?d.value+"%":money(d.value))+" off"+(d.minimum?` on orders of ${money(d.minimum)} or more`:"");
+  const saving=d.kind==="percent"?d.value+"%":money(d.value);
+  const limit=d.maxDiscount!=null?` up to ${money(d.maxDiscount)}`:"";
+  return saving+" off"+limit+(d.minimum?` on orders of ${money(d.minimum)} or more`:"");
 }
 function discountAmount(deal,base){
-  return deal.kind==="percent"?Math.round(base*cents(deal.value)/10000):Math.min(base,cents(deal.value));
+  if(deal.kind!=="percent")return Math.min(base,cents(deal.value));
+  const saving=Math.round(base*cents(deal.value)/10000);
+  return deal.maxDiscount==null?saving:Math.min(saving,cents(deal.maxDiscount));
 }
 
 // Allocate in integer cents. The last eligible item receives the rounding remainder.
@@ -1556,6 +1568,9 @@ function discountControls(order){
     <form id="customDiscountForm">
       <select aria-label="Discount type" name="kind"><option value="percent">%</option><option value="amount">Amount</option></select>
       <input aria-label="Discount value" name="value" type="number" min="0.01" step="0.01" placeholder="Value" required>
+      <label class="custom-cap">Maximum discount
+        <input name="maxDiscount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="No limit">
+      </label>
       <button class="btn outline">Apply</button>
     </form>
   </details>`;
@@ -1567,7 +1582,11 @@ function applyCustomDiscount(event){
   if(!Number.isFinite(value)||value<=0||(kind==="percent"?value>100:value>order.regularSubtotal)){
     alert("Enter a positive discount up to 100% or the order subtotal.");return;
   }
-  state.customDiscount={name:"Custom discount",kind,value,minimum:0,items:[]};
+  const maxDiscount=kind==="percent"&&form.get("maxDiscount")?Number(form.get("maxDiscount")):null;
+  if(maxDiscount!=null&&!validDiscountCap(maxDiscount)){
+    alert("Enter a positive maximum discount with up to two decimal places.");return;
+  }
+  state.customDiscount={name:"Custom discount",kind,value,minimum:0,items:[],maxDiscount};
   saveState();renderPos();
 }
 
@@ -1669,7 +1688,13 @@ function renderCart(order=priceOrder()){
     chooseDeal(button.dataset.dealChoice);
     m.querySelector('.deal-choice[aria-pressed="true"]')?.focus({preventScroll:true});
   }));
-  document.getElementById("customDiscountForm")?.addEventListener("submit",applyCustomDiscount);
+  const customForm=document.getElementById("customDiscountForm");
+  customForm?.addEventListener("submit",applyCustomDiscount);
+  customForm?.addEventListener("change",()=>{
+    const hide=customForm.elements.kind.value!=="percent";
+    customForm.querySelector(".custom-cap").hidden=hide;
+    customForm.elements.maxDiscount.disabled=hide;
+  });
   document.getElementById("removeCustom")?.addEventListener("click",()=>{
     state.customDiscount=null;saveState();renderPos();
   });
@@ -1974,14 +1999,22 @@ function exportTodayCSV(){
 }
 function resetToday(){const t=localDayKey(),s=salesForDay(t);if(!s.length){alert("There are no sales to reset today.");return}if(prompt("Type RESET to delete today's sales and restart today's order numbers.")!=="RESET")return;state.sales=state.sales.filter(x=>saleDay(x)!==t);saveState();renderAll();showToast("Today's sales and order numbers reset")}
 function renderPaymentDisplay(){document.getElementById("paymentBusinessName").textContent=state.businessName||"Payment";document.getElementById("paymentQr").innerHTML=state.payment.qrDataUrl?`<img src="${state.payment.qrDataUrl}" alt="Payment QR code">`:`<div class="empty-state compact"><div><strong>No QR code added</strong>Add one in Customize → Payment Details.</div></div>`;const f=[["Bank",state.payment.bankName],["Account name",state.payment.accountName],["Account number",state.payment.accountNumber],["Branch",state.payment.branch],["Tranfer Note/Instructions",state.payment.notes]].filter(([,v])=>String(v||"").trim());document.getElementById("bankDetailsDisplay").innerHTML=f.length?f.map(([l,v])=>`<div class="bank-row"><div class="bank-label">${esc(l)}</div><div class="bank-value">${esc(v)}</div></div>`).join(""):`<div class="empty-state compact"><div><strong>No bank details added</strong>Add them in Customize → Payment Details.</div></div>`}
+function validAmount(n){
+  return Number.isSafeInteger(cents(n))&&n>=0&&n===cents(n)/100;
+}
+function validDiscountCap(n){
+  return validAmount(n)&&n>0;
+}
 function validateDeal(d,products){
   const fail=message=>{throw new Error(message)};
   if(!d||typeof d.name!=="string"||!d.name.trim()||d.name.length>80||
     !["bundle","amount","percent"].includes(d.kind)||typeof d.active!=="boolean"||!Array.isArray(d.items)){
     fail("Enter a name and a valid deal type.");
   }
-  const validAmount=n=>Number.isSafeInteger(cents(n))&&n>=0&&n===cents(n)/100;
   if(!validAmount(d.minimum))fail("Enter a non-negative threshold with up to two decimal places.");
+  if(d.maxDiscount!=null&&(d.kind!=="percent"||!validDiscountCap(d.maxDiscount))){
+    fail("Only percentage discounts can have a maximum. Enter a positive amount with up to two decimal places.");
+  }
   if(!isBundle(d)||d.value!==null){
     if(!validAmount(d.value)||(!isBundle(d)&&!d.value))fail("Enter a valid price or discount with up to two decimal places.");
     if(d.kind==="percent"&&d.value>100)fail("Enter a percentage up to 100.");
@@ -2017,7 +2050,7 @@ function addDealRow(item={}){
 function updateDealFields(){
   const bundle=dealField("dealKind").value==="bundle",percent=dealField("dealKind").value==="percent";
   const selected=bundle||dealField("dealScope").value==="selected";
-  for(const [id,show] of [["bundleFields",bundle],["discountFields",!bundle],["dealSelection",selected]]){
+  for(const [id,show] of [["bundleFields",bundle],["discountFields",!bundle],["dealCapField",percent],["dealSelection",selected]]){
     const group=dealField(id);
     group.hidden=!show;
     group.querySelectorAll("input,select").forEach(e=>e.disabled=!show);
@@ -2040,6 +2073,7 @@ function editDeal(d){
   if(d){
     dealField(isBundle(d)?"bundlePrice":"dealValue").value=d.value??"";
     dealField("dealMinimum").value=d.minimum;
+    dealField("dealCap").value=d.maxDiscount??"";
     dealField("dealScope").value=d.items.length?"selected":"all";
     d.items.forEach(addDealRow);
   }
@@ -2064,7 +2098,8 @@ function saveDeal(event){
   const value=dealField(bundle?"bundlePrice":"dealValue").value;
   const d={id:existing?.id||newProductId(),name:dealField("dealName").value.trim(),
     kind,active:existing?.active??true,items,value:value===""?null:Number(value),
-    minimum:bundle?0:dealField("dealMinimum").valueAsNumber};
+    minimum:bundle?0:dealField("dealMinimum").valueAsNumber,
+    maxDiscount:kind==="percent"&&dealField("dealCap").value!==""?dealField("dealCap").valueAsNumber:null};
   try{validateDeal(d,state.products)}catch(e){alert(e.message);return}
   if(bundle&&d.value!==null&&cents(d.value)>bundleUnitPrice({...d,value:null})){
     alert("The bundle price cannot exceed the regular total for the paid items.");return;
@@ -2291,7 +2326,8 @@ function buildExportConfig(includeMedia=false){
   }
   return{
     format:CONFIG_FORMAT,
-    configVersion:CONFIG_VERSION,
+    // Older importers would silently drop the cap and give an unlimited discount.
+    configVersion:state.promotions.some(d=>d.maxDiscount!=null)?CONFIG_VERSION:2,
     exportedAt:new Date().toISOString(),
     mediaIncluded:!!includeMedia,
     businessName:state.businessName||"Simple POS",
@@ -2320,7 +2356,8 @@ function exportConfig(){
 function validateImportedConfig(raw){
   if(!raw||typeof raw!=="object")throw new Error("This file does not contain a valid configuration.");
   if(raw.format!==CONFIG_FORMAT)throw new Error("This is not a Simple POS configuration file.");
-  if(![1,CONFIG_VERSION].includes(Number(raw.configVersion)))throw new Error(`Unsupported config version: ${raw.configVersion??"unknown"}.`);
+  const version=Number(raw.configVersion);
+  if(![1,2,CONFIG_VERSION].includes(version))throw new Error(`Unsupported config version: ${raw.configVersion??"unknown"}.`);
 
   const productsRaw=Array.isArray(raw.products)?raw.products:[];
   const products=[],ids=new Map();
@@ -2333,7 +2370,7 @@ function validateImportedConfig(raw){
     if(!name||!category||!Number.isFinite(price)||price<0)continue;
     if(color&&!isHexColor(color))continue;
     const id=newProductId();
-    if(Number(raw.configVersion)===CONFIG_VERSION){
+    if(version>=2){
       if(typeof item.id!=="string"||!item.id||ids.has(item.id))throw new Error("Invalid or duplicate product ID.");
       ids.set(item.id,id);
     }
@@ -2348,13 +2385,13 @@ function validateImportedConfig(raw){
   }
 
   const promotions=[];
-  if(Number(raw.configVersion)===CONFIG_VERSION){
+  if(version>=2){
     if(!Array.isArray(raw.promotions))throw new Error("Invalid deals list.");
     for(const entry of raw.promotions){
       if(!Array.isArray(entry?.items))throw new Error("Invalid deal products.");
       const {name,kind,value,minimum,active}=entry;
       const items=entry.items.map(i=>({id:ids.get(i?.id),qty:i?.qty,free:i?.free}));
-      const deal={id:newProductId(),name,kind,value,minimum,active,items};
+      const deal={id:newProductId(),name,kind,value,minimum,active,items,maxDiscount:entry.maxDiscount??null};
       validateDeal(deal,products);
       promotions.push(deal);
     }

@@ -39,9 +39,10 @@ Use **Customize → Bundles & Discounts** to create, edit, pause, or delete deal
 
 - **Bundles** appear in **All Products** and **Bundles**. Add a row for each product and choose a quantity. For example, add two coffees and a cookie, then mark the cookie **Free**. Set a bundle price or leave it blank to charge the regular total of the paid items. A bundle never costs more than its paid items bought separately.
 - **Automatic offers** take a percentage or a fixed amount off the whole order or a selection of products. The entire order subtotal must meet or exceed the minimum. For example, with a Rs 570 minimum, a Rs 450 coffee and a Rs 120 cookie qualify for 20% off coffee, saving Rs 90. A fixed amount comes off once, capped at the eligible subtotal.
-- **Custom discount** in the cart lets the cashier enter a one-off percentage or fixed amount. It replaces all automatic deals and gifts until removed or the order ends. The discount applies to the regular prices of the selected products.
+- **Maximum discount per order** is optional for percentage offers. Enter a currency amount to limit the total saving across all eligible items. Leave it blank for no limit. For example, 15% off up to Rs 300 on orders of Rs 2,000 or more saves Rs 300 on both Rs 2,000 and Rs 2,500 orders. For an offer on selected products worth Rs 1,000 in a Rs 2,500 order, the same rule saves Rs 150.
+- **Custom discount** in the cart lets the cashier enter a one-off percentage with an optional maximum, or a fixed amount. It replaces all automatic deals and gifts until removed or the order ends. The discount applies to the regular prices of the selected products.
 
-Tap a bundle tile or add the paid products separately. Simple POS compares the total for the applicable bundles with the total for the best single discount and applies the lower bill. The bundle wins ties. Bundle and discount savings never stack.
+Tap a bundle tile or add the paid products separately. Simple POS compares the total for the applicable bundles with the total for the best single discount and applies the lower bill. The comparison uses the savings after any cap. The bundle wins ties. Bundle and discount savings never stack.
 
 **Choose a deal** in the cart shows the bundle and discount totals, the difference, and any free items. Tap **Bundle** if the customer prefers the gift, or **Discount** to apply the discount instead. Tap **Use best price** to return to automatic pricing.
 
@@ -191,7 +192,7 @@ Users can choose whether to include the logo and payment QR when exporting. Imag
 
 When importing a configuration:
 
-- Current products, saved deals and configuration are replaced. Older version 1 setup files still import and start with no deals.
+- Current products, saved deals and configuration are replaced. Version 1 setup files import without deals. Version 2 files keep their existing deals. Backups containing savings caps use version 3 so older apps cannot silently drop the caps. Update the receiving device before importing a version 3 file.
 - Existing sales history is preserved
 - The current cart is cleared
 - If the imported file does not contain a logo or QR code, the logo and QR already stored on the device are preserved
