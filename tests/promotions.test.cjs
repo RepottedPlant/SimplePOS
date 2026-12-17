@@ -534,3 +534,108 @@ test("100% discount beats mixed one-tap and automatic bundles without giving ext
   assert.equal(order.discount,1320);
   assert.equal(order.items.some(i=>i.free),false);
 });
+
+test("cashier can select a higher-priced gift bundle, switch back or restore automatic pricing",()=>{
+  for(const cart of [{coffee:2},{gift:1}]){
+    const {app,state}=setup(cart,[gift,offer("percent",10)]);
+    const auto=app.priceOrder();
+    assert.equal(auto.total,810);
+    assert.equal(auto.comparison.manual,false);
+    assert.equal(auto.comparison.bundleTotal,900);
+    assert.equal(auto.comparison.discountTotal,810);
+    assert.equal(auto.comparison.freeItems[0],"1 × Cookie");
+    app.chooseDeal("bundle");
+    const selected=app.priceOrder();
+    assert.equal(selected.total,900);
+    assert.equal(selected.applied,null);
+    assert.equal(selected.count,3);
+    assert.equal(selected.items.filter(i=>i.free).length,1);
+    assert.equal(app.loadState().dealChoice.mode,"bundle");
+    assert.equal(app.buildExportConfig().dealChoice,undefined);
+    app.chooseDeal("discount");
+    assert.equal(app.priceOrder().total,810);
+    assert.equal(app.priceOrder().count,2);
+    assert.equal(app.priceOrder().comparison.manual,true);
+    app.chooseDeal("bundle");
+    app.chooseDeal("auto");
+    assert.equal(state.dealChoice,null);
+    assert.equal(app.priceOrder().total,810);
+  }
+});
+
+test("switching a preselected item between paid and free never duplicates or discards it",()=>{
+  const {app}=setup({coffee:2,cookie:1},[gift,offer("percent",10)]);
+  assert.equal(app.priceOrder().hasBundles,true);
+  for(let n=0;n<3;n++){
+    app.chooseDeal("discount");
+    const discounted=app.priceOrder();
+    assert.equal(discounted.total,918);
+    assert.equal(discounted.count,3);
+    assert.equal(discounted.items.find(i=>i.id==="cookie").lineTotal,108);
+    app.chooseDeal("bundle");
+    const bundled=app.priceOrder();
+    assert.equal(bundled.total,900);
+    assert.equal(bundled.count,3);
+    assert.equal(bundled.items.find(i=>i.id==="cookie").free,true);
+  }
+});
+
+test("manual selection recalculates for repeats and expires when a deal stops qualifying",()=>{
+  const {app,state}=setup({coffee:2},[gift,offer("amount",50,900)]);
+  app.chooseDeal("bundle");
+  app.addItem("coffee"); app.addItem("coffee");
+  assert.equal(app.priceOrder().total,1800);
+  assert.equal(app.priceOrder().comparison.discountTotal,1750);
+  assert.equal(app.priceOrder().items.find(i=>i.free).qty,2);
+  app.removeItem("coffee"); app.removeItem("coffee"); app.removeItem("coffee");
+  assert.equal(state.dealChoice,null);
+  app.addItem("coffee");
+  assert.equal(app.priceOrder().total,850);
+  app.chooseDeal("bundle");
+  app.confirm=()=>true;
+  app.clearOrder();
+  assert.equal(state.dealChoice,null);
+});
+
+test("a different competing offer or a custom discount resets the manual choice",()=>{
+  const {app,state}=setup({gift:1},[gift,offer("amount",40),offer("percent",10,1000)]);
+  app.chooseDeal("bundle");
+  app.addItem("tea");
+  assert.equal(state.dealChoice,null);
+  assert.equal(app.priceOrder().total,1080);
+  app.chooseDeal("bundle");
+  state.customDiscount=offer("amount",25);
+  app.saveState();
+  assert.equal(app.priceOrder().total,1175);
+  assert.equal(app.priceOrder().comparison,undefined);
+  assert.equal(state.dealChoice,null);
+  state.customDiscount=null;
+  assert.equal(app.priceOrder().total,1080);
+});
+
+test("declines survive switching and restoring the gift never stacks a discount",()=>{
+  const {app}=setup({coffee:2},[gift,offer("percent",10)]);
+  app.chooseDeal("bundle");
+  app.changeGift("all");
+  app.chooseDeal("discount");
+  app.chooseDeal("bundle");
+  assert.equal(app.priceOrder().count,2);
+  assert.equal(app.priceOrder().removedGifts[0].qty,1);
+  app.changeGift("all",true);
+  assert.equal(app.priceOrder().total,900);
+  assert.equal(app.priceOrder().count,3);
+});
+
+test("switching away and back keeps a separately tapped extra alongside the gift",()=>{
+  const {app}=setup({coffee:2},[gift,offer("percent",10)]);
+  app.chooseDeal("bundle");
+  app.addItem("cookie");
+  assert.equal(app.priceOrder().count,4);
+  assert.equal(app.priceOrder().total,1020);
+  app.chooseDeal("discount");
+  assert.equal(app.priceOrder().count,3);
+  assert.equal(app.priceOrder().total,918);
+  app.chooseDeal("bundle");
+  assert.equal(app.priceOrder().count,4);
+  assert.equal(app.priceOrder().total,1020);
+});

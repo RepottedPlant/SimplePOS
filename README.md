@@ -41,17 +41,21 @@ Use **Customize → Bundles & Discounts** to create, edit, pause, or delete deal
 - **Automatic offers** take a percentage or a fixed amount off the whole order or a selection of products. The entire order subtotal must meet or exceed the minimum. For example, with a Rs 570 minimum, a Rs 450 coffee and a Rs 120 cookie qualify for 20% off coffee, saving Rs 90. A fixed amount comes off once, capped at the eligible subtotal.
 - **Custom discount** in the cart lets the cashier enter a one-off percentage or fixed amount. It replaces all automatic deals and gifts until removed or the order ends. The discount applies to the regular prices of the selected products.
 
-Tap a bundle tile or add the paid products separately. Simple POS compares the total for the applicable bundles with the total for the best single discount and applies the lower bill. The bundle wins ties. The cart shows both deal names and the difference. Bundle and discount savings never stack.
+Tap a bundle tile or add the paid products separately. Simple POS compares the total for the applicable bundles with the total for the best single discount and applies the lower bill. The bundle wins ties. Bundle and discount savings never stack.
+
+**Choose a deal** in the cart shows the bundle and discount totals, the difference, and any free items. Tap **Bundle** if the customer prefers the gift, or **Discount** to apply the discount instead. Tap **Use best price** to return to automatic pricing.
+
+The selection stays with this order across reloads and quantity changes while the same deals qualify. If the competing deals change, the cart returns to automatic pricing. A custom discount clears the selection. Each new order starts with automatic pricing.
 
 For a one-tap bundle, the discount calculation uses the regular prices of its paid products. Only products the customer selected count toward the discount threshold. An automatically added gift cannot increase the qualifying subtotal or make a bundle look cheaper.
 
 For example, two Rs 450 coffees cost Rs 900 with a free cookie or Rs 810 with 10% off. The discount wins, and no cookie is added. If the customer also orders a Rs 120 cookie, the bundle costs Rs 900 and the discount costs Rs 918. The bundle wins by Rs 18.
 
-When a bundle wins, each complete set first makes matching items already in the cart free, then supplies any missing gifts. Items needed as paid parts of a bundle stay reserved.
+When a bundle is selected, each complete set first makes matching items already in the cart free, then supplies any missing gifts. Items needed as paid parts of a bundle stay reserved.
 
 A cookie tapped after the free cookie appears is a paid extra until another set qualifies. Removing a required coffee restores the original cookie’s price or removes the automatically supplied cookie, unless the gift was declined. Free items never trigger another bundle.
 
-**Declining a gift** works the same way for automatic and one-tap bundles. Tap **Remove** beside a gift to remove one unit or **Remove all gifts** to decline all available gifts. Use **Restore** or **Restore all gifts** if the customer changes their mind. Removing a gift keeps the paid items and recalculates the best deal. If a discount becomes cheaper, the bill drops.
+**Declining a gift** works the same way for automatic and one-tap bundles. Tap **Remove** beside a gift to remove one unit or **Remove all gifts** to decline all available gifts. Use **Restore** or **Restore all gifts** if the customer changes their mind. Removing a gift keeps the paid items and recalculates both totals. Automatic pricing picks the lower bill. A manual selection stays in effect while the same deals qualify.
 
 The cart remembers the choice across reloads for the current order. Each new qualifying set offers its gifts as usual. A declined gift stays out of the order even if it started as a paid item and you later break the bundle. Counts, savings, sales history and CSV exports include only items the customer takes.
 
