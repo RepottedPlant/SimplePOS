@@ -75,7 +75,7 @@ test("a fixed amount is deducted once and cannot exceed the eligible total",()=>
 });
 
 test("multiple bundles, repeats, free units and regular products never stack with discounts",()=>{
-  const {app,state}=setup({gift:2,pair:1,tea:1},[gift,pair,offer("percent",100)]);
+  const {app,state}=setup({gift:2,pair:1,tea:1},[gift,pair,offer("amount",30)]);
   const order=app.priceOrder();
   assert.equal(order.total,2480);
   assert.equal(order.discount,280);
@@ -89,7 +89,7 @@ test("multiple bundles, repeats, free units and regular products never stack wit
   delete state.cart.gift;
   assert.equal(app.priceOrder().total,680);
   delete state.cart.pair;
-  assert.equal(app.priceOrder().total,0);
+  assert.equal(app.priceOrder().total,270);
 });
 
 test("a paid and free unit of the same product can share a bundle",()=>{
@@ -141,7 +141,7 @@ test("cash keypad handles decimals, short payments, corrections and exact amount
 });
 
 test("every paid set adds a gift without changing the saved cart",()=>{
-  const {app,state}=setup({coffee:2},[gift,offer("amount",20)]);
+  const {app,state}=setup({coffee:2},[gift,offer("amount",20,0,[item("cookie")])]);
   const order=app.priceOrder();
   assert.equal(order.total,900);
   assert.equal(order.count,3);
@@ -158,7 +158,7 @@ test("every paid set adds a gift without changing the saved cart",()=>{
   state.cart.coffee=1;
   assert.equal(app.priceOrder().count,1);
   assert.equal(app.priceOrder().hasBundles,false);
-  assert.equal(app.priceOrder().total,430);
+  assert.equal(app.priceOrder().total,450);
 });
 
 test("a selected cookie turns free once and is restored when the bundle breaks",()=>{
@@ -283,7 +283,8 @@ test("automatic bundles repeat alongside one-tap sets and leave spare products a
   assert.equal(order.applied,null);
   delete state.cart.cookie;
   assert.equal(app.priceOrder().matches.length,0);
-  assert.equal(app.priceOrder().total,1280);
+  assert.equal(app.priceOrder().total,1270);
+  assert.equal(app.priceOrder().applied.kind,"amount");
   delete state.cart.pair;
   assert.equal(app.priceOrder().total,850);
 });
@@ -317,22 +318,20 @@ test("overlapping bundles maximize combined savings and recompute after removal 
   assert.equal(app.priceOrder().matches[0].deal.id,"pair");
 });
 
-test("declining a new bundle preserves a custom discount and accepting removes it",()=>{
-  const {app,state}=setup({tea:1},[pair]);
-  app.saveState=app.renderPos=()=>{};
+test("a custom discount remains a manual override across automatic and one-tap matches",()=>{
+  const {app,state}=setup({tea:1},[pair,offer("amount",70)]);
   state.customDiscount=offer("amount",10);
-  app.confirm=()=>false;
   app.addItem("cookie");
-  assert.equal(state.cart.cookie,undefined);
-  assert.equal(app.priceOrder().total,290);
-  app.confirm=()=>true;
-  app.addItem("cookie");
-  assert.equal(state.customDiscount,null);
-  assert.equal(app.priceOrder().total,380);
+  assert.equal(app.priceOrder().total,410);
+  app.addItem("pair");
+  assert.equal(app.priceOrder().total,830);
+  assert.equal(app.priceOrder().hasBundles,false);
+  state.customDiscount=null;
+  assert.equal(app.priceOrder().total,760);
 });
 
 test("declining an automatic gift leaves the price fixed and all other discounts off",()=>{
-  const {app,state}=setup({coffee:2},[gift,offer("percent",50)]);
+  const {app,state}=setup({coffee:2},[gift,offer("percent",50,1000)]);
   const key=app.priceOrder().lines.find(i=>i.free).key;
   app.changeGift(key);
   const order=app.priceOrder();
@@ -443,4 +442,95 @@ test("decline and restore all handle multiple gifts, bundle sources and same-pro
   assert.equal(state.cartGifts.length,0);
   app.addItem("gift");
   assert.equal(app.priceOrder().count,4);
+});
+
+test("an automatic gift cannot outweigh a lower bill or increase the discount threshold",()=>{
+  for(const cart of [{coffee:2},{gift:1}]){
+    const {app}=setup(cart,[gift,offer("percent",10,900),offer("amount",200,901)]);
+    const order=app.priceOrder();
+    assert.equal(order.total,810);
+    assert.equal(order.count,2);
+    assert.equal(order.subtotal,900);
+    assert.equal(order.applied.kind,"percent");
+    assert.equal(order.comparison.difference,90);
+    assert.equal(order.hasBundles,false);
+    assert.equal(order.items.some(i=>i.free||i.bundle),false);
+    assert.equal(order.gifts.length,0);
+    assert.equal(order.items[0].lineTotal,810);
+  }
+});
+
+test("an existing cookie counts toward cash savings and can change the winning deal",()=>{
+  for(const cart of [{coffee:2},{gift:1}]){
+    const {app}=setup(cart,[gift,offer("percent",10)]);
+    assert.equal(app.priceOrder().total,810);
+    app.addItem("cookie");
+    const order=app.priceOrder();
+    assert.equal(order.total,900);
+    assert.equal(order.count,3);
+    assert.equal(order.comparison.difference,18);
+    assert.equal(order.items.filter(i=>i.free).length,1);
+    const key=order.lines.find(i=>i.free).key;
+    app.changeGift(key);
+    assert.equal(app.priceOrder().total,810);
+    assert.equal(app.priceOrder().removedGifts.length,1);
+    app.changeGift(key,true);
+    assert.equal(app.priceOrder().total,900);
+  }
+});
+
+test("a competing discount keeps manually ordered products and charges only their discounted prices",()=>{
+  const {app}=setup({coffee:2,cookie:1},[gift,offer("percent",20)]);
+  const order=app.priceOrder();
+  assert.equal(order.total,816);
+  assert.equal(order.subtotal,1020);
+  assert.equal(order.count,3);
+  assert.equal(order.items.find(i=>i.id==="cookie").lineTotal,96);
+  assert.equal(order.comparison.difference,84);
+});
+
+test("discounts on selected products include tile components at regular prices and apply once",()=>{
+  const {app}=setup({pair:2,cookie:1},[pair,offer("amount",100,960,[item("cookie")])]);
+  const order=app.priceOrder();
+  assert.equal(order.regularSubtotal,960);
+  assert.equal(order.total,860);
+  assert.equal(order.discount,100);
+  assert.equal(order.lines.find(i=>i.id==="pair").price,420);
+  assert.equal(order.items.filter(i=>i.id==="tea")[0].discount,0);
+  assert.equal(order.items.reduce((s,i)=>s+app.cents(i.lineTotal),0),86000);
+  assert.equal(order.comparison.difference,20);
+});
+
+test("ties retain the bundle, including at cent precision",()=>{
+  for(const cart of [{tea:1,cookie:1},{pair:1}]){
+    const {app,state}=setup(cart,[pair,offer("amount",40)]);
+    assert.equal(app.priceOrder().hasBundles,true);
+    assert.equal(app.priceOrder().comparison.difference,0);
+    state.promotions[1].value=40.01;
+    assert.equal(app.priceOrder().total,379.99);
+    assert.equal(app.priceOrder().comparison.difference,0.01);
+    state.promotions[1].value=39.99;
+    assert.equal(app.priceOrder().total,380);
+  }
+});
+
+test("competing bundles compare actual cash saved before competing with an offer",()=>{
+  const pack={...offer("bundle",830,0,[item("coffee",2)]),id:"pack",name:"Two coffees"};
+  const {app,state}=setup({coffee:2},[gift,pack,offer("amount",60)]);
+  assert.equal(app.priceOrder().total,830);
+  assert.equal(app.priceOrder().matches[0].deal.id,"pack");
+  state.cart.cookie=1;
+  assert.equal(app.priceOrder().total,900);
+  assert.equal(app.priceOrder().matches[0].deal.id,"gift");
+  state.promotions[2].value=125;
+  assert.equal(app.priceOrder().total,895);
+});
+
+test("100% discount beats mixed one-tap and automatic bundles without giving extra gifts",()=>{
+  const {app}=setup({gift:1,tea:1,cookie:1},[gift,pair,offer("percent",100)]);
+  const order=app.priceOrder();
+  assert.equal(order.total,0);
+  assert.equal(order.count,4);
+  assert.equal(order.discount,1320);
+  assert.equal(order.items.some(i=>i.free),false);
 });
