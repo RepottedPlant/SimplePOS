@@ -27,11 +27,33 @@ Made freely available as an open initiative under **Utpatti — The Creative Col
   - QR Payment
 - Tapping **Place Order** opens a payment checkout step for the selected payment type
 - Orders are only added to Sales after payment is confirmed
-- Cash checkout lets the user enter the amount received and automatically calculates change
+- Cash checkout has an on-screen numeric keypad, backspace, and live change or amount still due. A physical keyboard also works.
 - Cash checkout includes **Clear** and **Exact Amount** shortcuts
 - QR checkout shows the saved payment QR code
 - Bank Transfer checkout shows the saved transfer details
 - Card checkout shows the amount due while payment is completed using an external card terminal
+
+### Bundles, offers and discounts
+
+Use **Customize → Bundles & Discounts** to create, edit, pause, or delete deals.
+
+- **Bundles** appear in **All Products** and **Bundles**. Add a row for each product and choose a quantity. For example, add two coffees and a cookie, then mark the cookie **Free**. Set a bundle price or leave it blank to charge the regular total of the paid items. A bundle never costs more than its paid items bought separately.
+- **Automatic offers** take a percentage or a fixed amount off the whole order or a selection of products. The entire order subtotal must meet or exceed the minimum. For example, with a Rs 570 minimum, a Rs 450 coffee and a Rs 120 cookie qualify for 20% off coffee, saving Rs 90. A fixed amount comes off once, capped at the eligible subtotal.
+- **Custom discount** in the cart lets the cashier enter a one-off percentage or fixed amount. It replaces the automatic offer until removed or the order ends.
+
+Tap the bundle tile or add its paid products separately. Each complete set first makes matching items already in the cart free, then supplies any missing gifts. Items needed as paid parts of a bundle stay reserved.
+
+For example, if the cart already contains a cookie when the second coffee qualifies for a free cookie, that cookie becomes **Free**. If there is no cookie, the cart adds one. A cookie tapped afterward is a paid extra until another set qualifies. Removing a required coffee restores the original cookie’s price or removes the automatically supplied cookie, unless the gift was declined. Free items never trigger another bundle.
+
+**Declining a gift** works the same way for automatic and one-tap bundles. Tap **Remove** beside a gift to remove one unit or **Remove all gifts** to decline all available gifts. Use **Restore** or **Restore all gifts** if the customer changes their mind. The paid items, amount due and discount rules stay the same.
+
+The cart remembers the choice across reloads for the current order. Each new qualifying set offers its gifts as usual. A declined gift stays out of the order even if it started as a paid item and you later break the bundle. Counts, savings, sales history and CSV exports include only items the customer takes.
+
+Different bundles and multiple copies can share an order. The cart keeps one-tap sets intact. For individually added products, it chooses the combination of bundles with the largest total saving, preferring earlier saved bundles on ties. Each unit counts once. Remove individual products to recalculate the matches.
+
+If adding an item would replace a custom discount with a bundle, the cashier can confirm or cancel the addition. While any bundle is present, no other discounts apply, including on loose products. Otherwise, the single automatic offer with the largest saving wins unless a custom discount is active.
+
+Sales count each product in the bundle, including gifts. The sale keeps the prices and savings recorded at checkout, even if you later edit the deal.
 
 ### Product Categories
 
@@ -104,7 +126,7 @@ The POS also includes a downloadable CSV template.
 When importing, users can either:
 
 - Add or update products while keeping existing products
-- Replace the current product list entirely
+- Replace the current product list entirely, clearing the cart and saved deals after confirmation
 
 ### Branding and Appearance
 
@@ -149,6 +171,7 @@ The configuration file can include:
 - Products
 - Product accent colors
 - Product menu notes
+- Bundles and automatic offers, including paused deals
 - Category and product order
 - Payment information
 - Optional brand logo
@@ -160,7 +183,7 @@ Users can choose whether to include the logo and payment QR when exporting. Imag
 
 When importing a configuration:
 
-- Current products and configuration are replaced
+- Current products, saved deals and configuration are replaced. Older version 1 setup files still import and start with no deals.
 - Existing sales history is preserved
 - The current cart is cleared
 - If the imported file does not contain a logo or QR code, the logo and QR already stored on the device are preserved
@@ -213,11 +236,12 @@ The export includes information such as:
 - Product
 - Category
 - Quantity
-- Unit price
-- Line total
+- Regular unit price
+- Line total after savings
+- Promotion name, free item indicator, and line discount
 - Order total
 - Currency
-- A daily summary including starting cash, cash sales, and expected cash
+- A daily summary including discounts, starting cash, cash sales, and expected cash
 
 Older orders created before payment-type tracking was added remain compatible; their payment type may simply be blank or shown as not recorded.
 
@@ -374,6 +398,7 @@ This includes:
 - Products
 - Product accent colors
 - Product menu notes
+- Bundles and automatic offers, including paused deals
 - Category and product order
 - Current cart
 - Sales history
@@ -527,6 +552,7 @@ The project remains intentionally lightweight.
 SimplePOS/
 ├── index.html
 ├── updates.json
+├── tests/promotions.test.cjs
 ├── README.md
 └── LICENSE
 ```
@@ -535,7 +561,7 @@ SimplePOS/
 
 `updates.json` contains user-facing release notes used by the **What's New** modal.
 
-No build process is required.
+No build process is required. To run the pricing, configuration and keypad tests with Node.js, use <code>node --test tests/promotions.test.cjs</code>.
 
 ---
 

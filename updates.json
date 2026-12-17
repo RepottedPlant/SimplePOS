@@ -1,8 +1,20 @@
 {
   "format": "simple-pos-updates",
   "schemaVersion": 2,
-  "latestVersion": "0.4.0",
+  "latestVersion": "0.5.0",
   "updates": [
+    {
+      "version": "0.5.0",
+      "date": "2026-12-16",
+      "changes": [
+        "Create bundles in Customize → Bundles & Discounts. Tap a bundle or select its paid products individually. Matching items already in the cart become free. Simple POS adds only the missing gifts.",
+        "Apply percentage or fixed discounts to the whole order or selected products when the subtotal reaches the minimum. You can also enter a custom discount in the cart.",
+        "Remove or restore one or all free gifts without changing the paid items or bundle price.",
+        "Combine bundles in one order. Other discounts stay off until you remove all bundles.",
+        "Cash checkout now has an on-screen keypad with live change and an amount still due.",
+        "Sales and CSV exports show savings and free items. Configuration backups include your saved deals."
+      ]
+    },
     {
       "version": "0.4.0",
       "date": "2026-10-10",
