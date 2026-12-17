@@ -8,9 +8,9 @@
       "date": "2026-12-16",
       "changes": [
         "Create bundles in Customize → Bundles & Discounts. Tap a bundle or select its paid products individually. Matching items already in the cart become free. Simple POS adds only the missing gifts.",
-        "Apply percentage or fixed discounts to the whole order or selected products when the subtotal reaches the minimum. You can also enter a custom discount in the cart.",
+        "Apply percentage or fixed discounts to the whole order or selected products when the subtotal reaches the minimum. Set an optional maximum saving per order for percentage offers and custom percentage discounts.",
         "Remove or restore one or all free gifts without changing the paid items or bundle price.",
-        "Combine bundles in one order. Other discounts stay off until you remove all bundles.",
+        "The cart selects the lower price by default. Tap Bundle or Discount to choose the customer’s preference, or Use best price to switch back.",
         "Cash checkout now has an on-screen keypad with live change and an amount still due.",
         "Sales and CSV exports show savings and free items. Configuration backups include your saved deals."
       ]
